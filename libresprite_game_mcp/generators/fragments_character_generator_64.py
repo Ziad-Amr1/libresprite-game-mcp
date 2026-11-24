@@ -430,7 +430,17 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
             for x in range(48):
                 c = src_frame.getpixel((x, y))
                 if c[3] > 0:
-                    new_c = ADVENTURER_TO_MIRA_MAP.get(c, c)
+                    # Remove hip satchel/bag: remap bag pixels at hip level into tunic fabric
+                    if y < 38 and x in range(18, 27) and c in (
+                        (143, 143, 143, 255),
+                        (103, 103, 103, 255),
+                        (89, 89, 89, 255),
+                        (115, 115, 115, 255),
+                    ):
+                        new_c = p["tunic_shadow"] if c != (89, 89, 89, 255) else p["tunic_crevice"]
+                    else:
+                        new_c = ADVENTURER_TO_MIRA_MAP.get(c, c)
+
                     dx = x + ox
                     dy = y + oy
                     if 0 <= dx < 64 and 0 <= dy < 64:
@@ -439,149 +449,42 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                         else:
                             c_c.put_pixel(dx, dy, new_c)
 
-        # 2. GEAR LAYER: Signature Crimson Ribbon
-        kx = knot_x + ox
-        ky = knot_y + oy
-        # Knot & gold clasp
-        c_g.draw_rect(kx - 1, ky - 1, 3, 3, fill=p["ribbon_base"])
-        c_g.put_pixel(kx - 1, ky - 1, p["ribbon_spec"])
-        c_g.put_pixel(kx + 1, ky + 1, p["ribbon_shadow"])
-        c_g.put_pixel(kx, ky, p["brass_base"])
-
-        phase = (step % 8) * (2 * math.pi / 8)
-
-        if action == "idle":
-            w1 = math.sin(phase) * 2.0
-            w2 = math.cos(phase) * 1.8
-            tail1 = [
-                (kx, ky),
-                (kx - 4, int(ky + 2 + w1 * 0.5)),
-                (kx - 9, int(ky + 4 + w1)),
-                (kx - 15, int(ky + 7 + w1 * 1.2)),
-                (kx - 21, int(ky + 10 + w1 * 1.5)),
-            ]
-            draw_tapered_tendril(c_g, tail1, [3, 3, 2, 2, 1], p["ribbon_base"])
-            for rx, ry in tail1[:-1]:
-                c_g.put_pixel(rx, ry - 1, p["ribbon_spec"])
-                c_g.put_pixel(rx, ry + 1, p["ribbon_shadow"])
-
-            tail2 = [
-                (kx, ky + 1),
-                (kx - 4, int(ky + 4 + w2 * 0.5)),
-                (kx - 8, int(ky + 7 + w2)),
-                (kx - 13, int(ky + 11 + w2 * 1.2)),
-            ]
-            draw_tapered_tendril(c_g, tail2, [2, 2, 1, 1], p["ribbon_shadow"])
-
-        elif action in ("move", "run", "walk"):
-            w1 = math.sin(phase) * 2.0
-            w2 = math.cos(phase) * 1.8
-            tail1 = [
-                (kx, ky),
-                (kx - 5, int(ky + w1 * 0.5)),
-                (kx - 11, int(ky - 1 + w1)),
-                (kx - 18, int(ky - 2 + w1 * 1.3)),
-                (kx - 24, int(ky - 2 + w1 * 1.6)),
-            ]
-            draw_tapered_tendril(c_g, tail1, [3, 3, 2, 2, 1], p["ribbon_base"])
-            for rx, ry in tail1[:-1]:
-                c_g.put_pixel(rx, ry - 1, p["ribbon_spec"])
-                c_g.put_pixel(rx, ry + 1, p["ribbon_shadow"])
-
-            tail2 = [
-                (kx, ky + 1),
-                (kx - 5, int(ky + 2 + w2 * 0.5)),
-                (kx - 10, int(ky + 2 + w2)),
-                (kx - 16, int(ky + 2 + w2 * 1.3)),
-            ]
-            draw_tapered_tendril(c_g, tail2, [2, 2, 1, 1], p["ribbon_shadow"])
-
-        elif action in ("jump", "shade_jump"):
-            dy_offset = 0
+        # 2. GEAR LAYER: Polished Brass Belt Clasp (No hair ribbon)
+        belt_x = 24 + ox
+        belt_y = 35 + oy
+        if action in ("jump", "shade_jump"):
             if frame_idx in (1, 2):
-                dy_offset = 3
+                belt_y -= 1
             elif frame_idx in (3, 4):
-                dy_offset = -3
+                belt_y -= 13
             elif frame_idx in (5, 6):
-                dy_offset = -1
-            tail1 = [
-                (kx, ky),
-                (kx - 4, ky + int(dy_offset * 0.5)),
-                (kx - 9, ky + dy_offset),
-                (kx - 15, ky + int(dy_offset * 1.4)),
-                (kx - 20, ky + int(dy_offset * 1.6)),
-            ]
-            draw_tapered_tendril(c_g, tail1, [3, 3, 2, 2, 1], p["ribbon_base"])
-            for rx, ry in tail1[:-1]:
-                c_g.put_pixel(rx, ry - 1, p["ribbon_spec"])
-                c_g.put_pixel(rx, ry + 1, p["ribbon_shadow"])
+                belt_y -= 5
+        elif action in ("move", "run", "walk"):
+            bobs = [0, 1, 0, -1, 0, 1, 0, -1]
+            belt_y += bobs[step % 8]
 
-        elif action in ("shadow_step", "dash"):
-            tail1 = [
-                (kx, ky),
-                (kx - 6, ky),
-                (kx - 13, ky),
-                (kx - 20, ky),
-                (kx - 26, ky),
-            ]
-            draw_tapered_tendril(c_g, tail1, [3, 3, 2, 2, 1], p["ribbon_base"])
-            for rx, ry in tail1[:-1]:
-                c_g.put_pixel(rx, ry - 1, p["ribbon_spec"])
-                c_g.put_pixel(rx, ry + 1, p["ribbon_shadow"])
+        c_g.draw_rect(belt_x - 1, belt_y, 3, 2, fill=p["brass_base"])
+        c_g.put_pixel(belt_x - 1, belt_y, p["brass_spec"])
+        c_g.put_pixel(belt_x + 1, belt_y + 1, p["brass_shadow"])
 
-        # 3. SHADOW LAYER: The Fractured Living Shadow
+        # 3. SHADOW LAYER: Ground contact shadow (Clean, crisp, no purple tendrils or smoke)
         foot_x = 24 + ox
         ground_y = 57
         current_feet_y = feet_y + oy
 
+        ground_shadow_color = (18, 12, 24, 220)
         if current_feet_y >= ground_y - 1:
-            draw_smooth_ellipse(c_s, foot_x, ground_y, 8, 2, p["shadow_core"])
+            draw_smooth_ellipse(c_s, foot_x, ground_y, 8, 2, ground_shadow_color)
         else:
             air_dist = ground_y - current_feet_y
-            draw_smooth_ellipse(c_s, foot_x, ground_y, max(3, 8 - air_dist // 3), 2, p["shadow_mid"])
-            tendril_up = [
-                (foot_x, ground_y),
-                (foot_x - 1, ground_y - air_dist // 3),
-                (foot_x + 1, ground_y - 2 * air_dist // 3),
-                (foot_x, current_feet_y),
-            ]
-            draw_tapered_tendril(c_s, tendril_up, [2, 2, 1, 1], p["shadow_mid"])
+            shadow_radius = max(3, 8 - air_dist // 3)
+            shadow_alpha = max(70, 220 - air_dist * 12)
+            draw_smooth_ellipse(c_s, foot_x, ground_y, shadow_radius, 2, (18, 12, 24, shadow_alpha))
 
-        drift = 0
-        if action in ("move", "run", "walk"):
-            drift = 4 + (step % 4)
-        elif action in ("shadow_step", "dash"):
-            drift = 8
-
-        trail_x = foot_x - 6 - drift * 2
-        for y in range(ground_y - 2, ground_y + 3):
-            for x in range(trail_x, foot_x + 2):
-                blend_pixel(c_s, x, y, p["shadow_core"])
-
-        t1_curl = int(math.sin(phase) * 3)
-        tendril_1 = [
-            (trail_x + 3, ground_y),
-            (trail_x - 2, ground_y - 1),
-            (trail_x - 6, ground_y - 4 + t1_curl),
-            (trail_x - 10, ground_y - 8 + t1_curl),
-            (trail_x - 12, ground_y - 12 + t1_curl),
-        ]
-        draw_tapered_tendril(c_s, tendril_1, [3, 3, 2, 2, 1], p["shadow_mid"])
-
-        wisp_points = [
-            (trail_x - 8, ground_y - 10 + t1_curl),
-            (trail_x - 13, ground_y - 14 + t1_curl),
-            (trail_x - 5, ground_y - 6),
-            (trail_x - 11, ground_y - 2),
-        ]
-        for wx, wy in wisp_points:
-            blend_pixel(c_s, wx, wy, p["shadow_wisp"])
-            blend_pixel(c_s, wx - 1, wy, p["shadow_edge"])
-
+        # During shadow_step dash, add subtle grounded velocity streak
         if action in ("shadow_step", "dash"):
-            for sy in range(current_feet_y - 24, current_feet_y, 2):
-                blend_pixel(c_s, foot_x - 6, sy, p["shadow_wisp"])
-                blend_pixel(c_s, foot_x + 6, sy, p["shadow_wisp"])
+            for dx in range(1, 4):
+                draw_smooth_ellipse(c_s, foot_x - dx * 3, ground_y, max(2, 6 - dx), 1, (18, 12, 24, 140 - dx * 35))
 
         return {
             "Shadow": c_s.image,
@@ -598,7 +501,7 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
     c_b.draw_rect(mid_x - 3, 20 + bob_y, 6, 8, fill=p["skin_base"])
     c_c.draw_rect(mid_x - 4, 16 + bob_y, 8, 5, fill=p["hair_dark"])
     c_c.draw_rect(mid_x - 5, 28 + bob_y, 10, 12, fill=p["tunic_base"])
-    c_g.draw_line(mid_x - 5, 18 + bob_y, mid_x - 15, 24 + bob_y, p["ribbon_base"])
+    c_g.draw_rect(mid_x - 1, 35 + bob_y, 2, 2, fill=p["brass_base"])
 
     return {
         "Shadow": c_s.image,

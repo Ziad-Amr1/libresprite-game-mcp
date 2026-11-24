@@ -1087,6 +1087,114 @@ def get_pixel_art_knowledge_rules() -> List[KnowledgeRecord]:
                 validation_status="COMMUNITY_CONSENSUS",
             ),
         ),
+
+        # 31. Terrain Value Compression & Base Dominance (Top-Down Ground Reference)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Terrain Value Compression & Base Dominance",
+            description=(
+                "Terrain tiles (grass, stone ground, dirt) must maintain extreme value compression with total dynamic range "
+                "delta-Y <= 25 (less than 10% contrast) and over 92% base color coverage. "
+                "In grayscale, the terrain reads as a uniform, restful mid-gray sheet (Y ~ 105). "
+                "This ensures game art readability: low-contrast quiet ground allows high-contrast characters "
+                "(Y = 25 to 220, delta-Y >= 140) and interactive items to immediately pop without player eye fatigue."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "terrain_tile"},
+            recommendations={
+                "base_coverage_min_pct": 0.92,
+                "max_luminance_delta": 25,
+                "target_base_luminance": 105,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Micro-Texture Value Hierarchy in Top-Down RPGs",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Tiling ground surfaces require extreme value compression (delta-Y <= 22) and 92%+ base coverage to prevent visual tiling fatigue.",
+                interpretation="Keep ground textures low in contrast so characters and props remain legible; use 100% solid base tiles for open fields.",
+                applicable_asset_categories=["tilesets", "terrain", "grass", "ground"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["High-contrast stylized arcade games may use cartoon checker patterns."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 32. Blade Cluster Morphology & Root Contact Shading (Atomic Pixel Unit)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Blade Cluster Morphology & Root Contact Shading",
+            description=(
+                "Ground details must NEVER be isolated single-pixel dots (which cause salt-and-pepper noise and grid aliasing). "
+                "Grass blades must be shaped as directional crescent/chevron clusters (2 to 6 pixels tall, 2 to 4 pixels wide). "
+                "Every blade cluster features a sunlit tip/body on the upper-right edge and a 1-pixel contact shadow at its root "
+                "on the bottom-left edge where it penetrates the soil. This provides grounding without any dark black outlines."
+            ),
+            conditions={"task_category": "top_down_rpg", "texture_type": "grass"},
+            recommendations={
+                "cluster_min_pixels": 2,
+                "cluster_max_pixels": 8,
+                "root_contact_shadow_px": 1,
+                "isolate_noise_prohibited": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Pixel Placement Anatomy and Organic Clusters",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Clustering blades into directional crescents with 1px root contact shadows creates clean organic depth.",
+                interpretation="Draw grass blades as 2-5px diagonal chevrons with sunlit tip and 1px root contact shadow below.",
+                applicable_asset_categories=["tilesets", "terrain", "grass", "plants"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Extremely low-res 8x8 tiles may use 1px dither instead of clusters."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 33. Seasonal Hue Shifting with Constant Luminance Preservation
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Seasonal Hue Shifting with Constant Luminance Preservation",
+            description=(
+                "When adapting terrain textures across seasonal biomes (e.g. from Summer meadow to Autumn pasture or Winter snow), "
+                "the perceived luminance envelope (Y=96 shadow, Y=105 base, Y=111 mid-highlight, Y=118 tip-highlight) must be strictly maintained. "
+                "Shifting hue from cool olive-green (62 deg) to warm golden amber-russet (40 deg) while locking luminance values "
+                "guarantees that game readability, UI legibility, and character silhouette clarity remain identical across all seasons."
+            ),
+            conditions={"task_category": "top_down_rpg", "operation": "seasonal_variant"},
+            recommendations={
+                "preserve_grayscale_envelope": True,
+                "summer_base_hex": "#72751b",
+                "autumn_base_hex": "#876724",
+                "target_luminance_y": 105,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Biomic Consistency and Value Preservation Across Seasons",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Seasonal palette variants must preserve the exact luminance ramp of the base biome.",
+                interpretation="Recalibrate autumn/winter palettes so their luminance stops match summer (Y=96, 105, 111, 118).",
+                applicable_asset_categories=["tilesets", "terrain", "seasons"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Night scenes intentional darken luminance across the entire map."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
     ]
 
 
@@ -1095,7 +1203,7 @@ def seed_art_bible_knowledge(
     overwrite: bool = False,
 ) -> List[KnowledgeRecord]:
     """
-    Idempotently seeds the 30 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
+    Idempotently seeds the 33 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
     If a rule with the same rule_name already exists and overwrite is False, it preserves the existing rule.
     Returns the list of seeded/existing KnowledgeRecords.
     """

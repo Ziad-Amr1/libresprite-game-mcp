@@ -596,19 +596,19 @@ def test_seeded_reference_rules_are_idempotent():
 
     # First seeding
     seeded_first = seed_art_bible_knowledge(repo, overwrite=False)
-    assert len(seeded_first) == 30
+    assert len(seeded_first) == 33
 
     # Count in DB
     conn = db.get_connection()
     count_first = conn.execute("SELECT count(*) FROM knowledge").fetchone()[0]
-    assert count_first == 30
+    assert count_first == 33
 
     # Re-run seeding with overwrite=True (must update in-place, NOT duplicate)
     seeded_second = seed_art_bible_knowledge(repo, overwrite=True)
-    assert len(seeded_second) == 30
+    assert len(seeded_second) == 33
 
     count_second = conn.execute("SELECT count(*) FROM knowledge").fetchone()[0]
-    assert count_second == 30, f"Expected 30 records after overwrite, but found {count_second} duplicates!"
+    assert count_second == 33, f"Expected 33 records after overwrite, but found {count_second} duplicates!"
 
 
 def test_historical_experiences_preserved_in_live_db():
