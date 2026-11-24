@@ -166,3 +166,21 @@ def test_dispatcher_four_season_grass_and_meadow(tmp_study_workspace: Path):
     assert meadow_res["season"] == "winter"
     assert meadow_res["width"] == 128
     assert meadow_res["height"] == 128
+
+
+def test_generate_reference_atlas(tmp_study_workspace: Path):
+    """Verifies generation of Master Visual Reference Atlas for Tileset Grass and Stone Ground."""
+    import importlib.util
+    atlas_script = Path(__file__).resolve().parent.parent / "scripts" / "generate_reference_atlas.py"
+    spec = importlib.util.spec_from_file_location("generate_reference_atlas", atlas_script)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    out_file = tmp_study_workspace / "atlas_test.png"
+    atlas = mod.build_reference_atlas(output_path=out_file)
+    assert out_file.exists()
+    assert atlas.size == (760, 780)
+    assert atlas.mode == "RGBA"
+
+

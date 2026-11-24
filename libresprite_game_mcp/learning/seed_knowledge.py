@@ -1198,6 +1198,147 @@ def get_pixel_art_knowledge_rules() -> List[KnowledgeRecord]:
                 validation_status="COMMUNITY_CONSENSUS",
             ),
         ),
+
+        # 34. Cross-Biome Palette Harmony & Universal Value Alignment
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Cross-Biome Palette Harmony & Universal Value Alignment",
+            description=(
+                "Stone surfaces across separate tilesets must share identical color definitions and value steps. "
+                "The stone base in 'TX Tileset Stone Ground' (#878579, Y=132) and the cliff stone in 'TX Tileset Grass' "
+                "(#878679, Y=132) are harmonized to the exact same value plane. All terrestrial biomes (grass, dirt, stone, wood) "
+                "anchor their deepest contact shadows to a unified warm umber tone (#57341f / #311512, Y ~ 50-60) "
+                "rather than digital black."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "tileset_system"},
+            recommendations={
+                "shared_stone_base_y": 132,
+                "shared_dark_umber_y": 60,
+                "cross_tileset_palette_locking": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Unified Palette Systems Across Multiple Tilesets",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Stone cliff walls and stone ground tiles share the exact same value stops and color palette.",
+                interpretation="Lock stone base to Y=132 (#878579) across all tilesets and anchor all contact shadows to warm umber.",
+                applicable_asset_categories=["tilesets", "stone", "grass", "cliffs"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Fantasy crystal biomes may use iridescent non-earth palettes."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 35. 3x3 Platform Autotiling Architecture & Interior Base Invariance
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="3x3 Platform Autotiling Architecture & Interior Base Invariance",
+            description=(
+                "Ground platforms (stone plazas, dirt clearings, grass plateaus) follow a strict 3x3 autotile architecture "
+                "where the interior center tile (1,1) is 100% solid base color (with 83-96% base coverage on edges). "
+                "Perimeter edges feature directional 1px beveling (sunward top/left highlight Y~149, shaded bottom/right Y~118) "
+                "and cut transparent pixels at exterior corners to produce naturally rounded platforms."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "autotile_platform"},
+            recommendations={
+                "interior_solid_coverage": 1.0,
+                "corner_transparency_cutoff": True,
+                "directional_edge_beveling": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="3x3 Autotiling and Platform Edge Architecture",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="The center tile of any ground platform is 100% solid base color, surrounded by 8 directional edge bevels.",
+                interpretation="Use 100% solid center tiles and 1px directional bevels with rounded corners for stone ground platforms.",
+                applicable_asset_categories=["tilesets", "stone", "autotiles"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Seamless infinite floor planes do not need outer edge bevels."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 36. Cobblestone Mortar Logic & Micro-Stippling
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Cobblestone Mortar Logic & Micro-Stippling",
+            description=(
+                "Cobblestone and flagstone walkways use 1px dark crevice mortar lines (Y ~ 94, #645e52) with cut corners "
+                "to define individual stone blocks. Stones are never drawn with flat outlines; each stone has an upper-left "
+                "specular glint (Y ~ 146-149) and sparse 1-2px surface stipples (Y ~ 139) to simulate tactile mineral grain "
+                "without creating high-frequency noise."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "cobblestone_path"},
+            recommendations={
+                "mortar_width_px": 1,
+                "mortar_luminance_y": 94,
+                "stone_highlight_y": 149,
+                "micro_stipple_density_pct": 0.03,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Flagstone and Cobblestone Paving Anatomy",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="1px dark mortar crevices with upper-left sunlit glints create tactile stone paving.",
+                interpretation="Carve 1px mortar lines with corner cuts; highlight upper-left stone edges and stipple 1-2px minerals.",
+                applicable_asset_categories=["tilesets", "stone", "paths"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Polished marble floors use seamless joints without mortar crevices."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 37. Scalloped Foliage Eaves & Cliff Overhang Shading
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Scalloped Foliage Eaves & Cliff Overhang Shading",
+            description=(
+                "Where turf borders a vertical cliff or stone drop-off, the grass droops over the edge in organic 2-4px "
+                "scalloped clusters. A 1-pixel cast shadow (Y ~ 94, #64604b / #656c17) runs directly beneath the grass eave "
+                "onto the vertical stone face, creating crisp 3D elevation separation between upper turf and lower cliff walls."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "cliff_edge"},
+            recommendations={
+                "overhang_fringe_depth_px": 3,
+                "under_eave_shadow_px": 1,
+                "under_eave_shadow_y": 94,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Cliff Overhangs and Elevation Transitions in 2.5D",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Grass eaves drooping 2-4px over stone cliffs with 1px cast shadows define 3D elevation.",
+                interpretation="Draw 2-4px scalloped grass fringes drooping over stone cliffs with 1px cast shadow below the fringe.",
+                applicable_asset_categories=["tilesets", "cliffs", "grass", "elevation"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Flat floor tilemaps without elevation layers do not require cliff eaves."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
     ]
 
 
@@ -1206,7 +1347,7 @@ def seed_art_bible_knowledge(
     overwrite: bool = False,
 ) -> List[KnowledgeRecord]:
     """
-    Idempotently seeds the 33 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
+    Idempotently seeds the 37 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
     If a rule with the same rule_name already exists and overwrite is False, it preserves the existing rule.
     Returns the list of seeded/existing KnowledgeRecords.
     """
