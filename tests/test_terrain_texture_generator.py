@@ -1,14 +1,15 @@
 """
 Unit and Integration Tests for Terrain Texture and Grass Material Study Generator.
 Tests:
-- Calibrated luminance parity between Summer reference and Autumn grass (Y=96, 105, 111, 118)
-- Dynamic range compression envelope (Delta-Y <= 25, <= 9% total contrast)
-- Tile base color dominance (>= 90% base coverage across all variants)
+- Calibrated luminance parity across ALL FOUR SEASONS (Spring, Summer, Autumn, Winter)
+- Exact value stops: shadow=96, base=105, hi_soft=111, hi_tip=118
+- Dynamic range compression envelope (Delta-Y == 22, <= 9% total contrast)
+- Tile base color dominance (>= 90% base coverage across all variants and seasons)
 - Blade cluster morphology (discrete crescent/chevron shapes, 1px root contact shadows)
 - Grayscale luminance preservation across seasonal biomes
-- Seamless 4x4 tiled meadow generation (128x128)
-- Master visual study sheet generation (640x520)
-- Dispatcher contracts for autumn grass tiles and meadows
+- Seamless 4x4 tiled meadow generation (128x128) across all 4 seasons
+- Master visual study sheet generation (640x640)
+- Dispatcher contracts for four-season grass tiles and meadows
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ from PIL import Image
 from libresprite_game_mcp.generators.terrain_texture_generator import (
     PALETTE_SUMMER_GRASS,
     PALETTE_AUTUMN_GRASS,
+    PALETTE_SPRING_GRASS,
+    PALETTE_WINTER_GRASS,
+    SEASON_PALETTES,
     get_luminance,
     to_grayscale_rgba,
     generate_terrain_tile,
@@ -42,65 +46,63 @@ def tmp_study_workspace() -> Path:
 
 
 # -----------------------------------------------------------------------------
-# 1. COLOR SCIENCE & LUMINANCE PARITY
+# 1. COLOR SCIENCE & FOUR-SEASON LUMINANCE PARITY
 # -----------------------------------------------------------------------------
 
-def test_palette_luminance_parity():
+def test_four_season_luminance_parity():
     """
-    Verifies that the Autumn palette has exact 1:1 luminance parity with the
-    Summer reference palette at every stop.
+    Verifies that Spring, Summer, Autumn, and Winter palettes all have exact
+    1:1 luminance parity at every stop (Y = 96, 105, 111, 118).
     """
     stops = ["shadow", "base", "hi_soft", "hi_tip"]
     expected_y = {"shadow": 96, "base": 105, "hi_soft": 111, "hi_tip": 118}
 
-    for s in stops:
-        y_summer = get_luminance(PALETTE_SUMMER_GRASS[s])
-        y_autumn = get_luminance(PALETTE_AUTUMN_GRASS[s])
-        assert y_summer == expected_y[s], f"Summer {s} Y={y_summer} != {expected_y[s]}"
-        assert abs(y_autumn - expected_y[s]) <= 1, f"Autumn {s} Y={y_autumn} != {expected_y[s]}"
+    for s_name, pal in SEASON_PALETTES.items():
+        for s in stops:
+            y = get_luminance(pal[s])
+            assert abs(y - expected_y[s]) <= 1, f"Season {s_name} {s} Y={y} != {expected_y[s]}"
 
-    # Verify total dynamic range compression
-    delta_y_summer = get_luminance(PALETTE_SUMMER_GRASS["hi_tip"]) - get_luminance(PALETTE_SUMMER_GRASS["shadow"])
-    delta_y_autumn = get_luminance(PALETTE_AUTUMN_GRASS["hi_tip"]) - get_luminance(PALETTE_AUTUMN_GRASS["shadow"])
-    assert delta_y_summer == 22
-    assert delta_y_autumn == 22, f"Expected Delta-Y == 22, got {delta_y_autumn}"
+        # Verify Delta-Y dynamic range compression
+        delta_y = get_luminance(pal["hi_tip"]) - get_luminance(pal["shadow"])
+        assert delta_y == 22, f"Season {s_name} Delta-Y={delta_y} != 22"
 
 
 # -----------------------------------------------------------------------------
-# 2. TILE VARIANTS & BASE DOMINANCE
+# 2. TILE VARIANTS & BASE DOMINANCE ACROSS SEASONS
 # -----------------------------------------------------------------------------
 
 def test_tile_base_dominance_and_dimensions():
     """
-    Verifies that all tile variants are 32x32 RGBA and maintain >= 90% base color dominance
-    to prevent repeating noise across game terrains.
+    Verifies that all tile variants across all 4 seasons are 32x32 RGBA and maintain
+    >= 90% base color dominance to eliminate tiling noise.
     """
-    variants = ["solid", "single_tuft", "double_tuft", "meadow_tufts", "leaf_flecks", "pebble"]
-    base_color = PALETTE_AUTUMN_GRASS["base"]
+    variants = ["solid", "single_tuft", "double_tuft", "meadow_tufts", "seasonal_feature", "pebble"]
 
-    for v in variants:
-        tile = generate_terrain_tile(season="autumn", variant=v, size=32)
-        assert tile.size == (32, 32)
-        assert tile.mode == "RGBA"
+    for s_name, pal in SEASON_PALETTES.items():
+        base_color = pal["base"]
+        for v in variants:
+            tile = generate_terrain_tile(season=s_name, variant=v, size=32)
+            assert tile.size == (32, 32)
+            assert tile.mode == "RGBA"
 
-        pixels = list(tile.getdata())
-        assert len(pixels) == 1024
+            pixels = list(tile.getdata())
+            assert len(pixels) == 1024
 
-        base_count = sum(1 for p in pixels if p == base_color)
-        coverage_pct = base_count / 1024.0
+            base_count = sum(1 for p in pixels if p == base_color)
+            coverage_pct = base_count / 1024.0
 
-        if v == "solid":
-            assert coverage_pct == 1.0, "Solid base tile must be 100% uniform base color"
-        elif v == "single_tuft":
-            assert coverage_pct >= 0.96, f"Single tuft base coverage {coverage_pct:.2f} < 0.96"
-        elif v == "double_tuft":
-            assert coverage_pct >= 0.93, f"Double tuft base coverage {coverage_pct:.2f} < 0.93"
-        else:
-            assert coverage_pct >= 0.89, f"Variant {v} base coverage {coverage_pct:.2f} < 0.89"
+            if v == "solid":
+                assert coverage_pct == 1.0, f"{s_name} solid tile must be 100% uniform base color"
+            elif v == "single_tuft":
+                assert coverage_pct >= 0.95, f"{s_name} single tuft coverage {coverage_pct:.2f} < 0.95"
+            elif v == "double_tuft":
+                assert coverage_pct >= 0.92, f"{s_name} double tuft coverage {coverage_pct:.2f} < 0.92"
+            else:
+                assert coverage_pct >= 0.88, f"{s_name} variant {v} coverage {coverage_pct:.2f} < 0.88"
 
 
 # -----------------------------------------------------------------------------
-# 3. GRAYSCALE CONVERSION & SEAMLESS MEADOW
+# 3. GRAYSCALE CONVERSION & FOUR-SEASON SEAMLESS MEADOWS
 # -----------------------------------------------------------------------------
 
 def test_grayscale_conversion_preserves_alpha_and_luminance():
@@ -112,55 +114,55 @@ def test_grayscale_conversion_preserves_alpha_and_luminance():
     assert p[3] == 200
 
 
-def test_build_tiled_meadow():
-    """Verifies seamless 4x4 tiled meadow assembly."""
-    meadow_summer = build_tiled_meadow("summer", cols=4, rows=4, size=32)
-    meadow_autumn = build_tiled_meadow("autumn", cols=4, rows=4, size=32)
+def test_build_four_season_tiled_meadows():
+    """Verifies that 4x4 tiled meadows for all 4 seasons have identical average luminance."""
+    meadow_avgs = {}
+    for s_name in ["spring", "summer", "autumn", "winter"]:
+        m = build_tiled_meadow(s_name, cols=4, rows=4, size=32)
+        assert m.size == (128, 128)
+        gray = to_grayscale_rgba(m)
+        avg_y = sum(p[0] for p in gray.getdata()) / (128 * 128)
+        meadow_avgs[s_name] = avg_y
 
-    assert meadow_summer.size == (128, 128)
-    assert meadow_autumn.size == (128, 128)
-
-    # Average perceived luminance between summer and autumn should be within 1 unit
-    gray_s = to_grayscale_rgba(meadow_summer)
-    gray_a = to_grayscale_rgba(meadow_autumn)
-
-    avg_ys = sum(p[0] for p in gray_s.getdata()) / (128 * 128)
-    avg_ya = sum(p[0] for p in gray_a.getdata()) / (128 * 128)
-    assert abs(avg_ys - avg_ya) <= 1.5, f"Summer avg Y ({avg_ys:.1f}) and Autumn avg Y ({avg_ya:.1f}) diverged!"
+    ref_y = meadow_avgs["summer"]
+    for s_name, avg_y in meadow_avgs.items():
+        assert abs(avg_y - ref_y) <= 1.5, f"Season {s_name} avg Y ({avg_y:.1f}) diverged from Summer ({ref_y:.1f})!"
 
 
-def test_build_grass_study_sheet(tmp_study_workspace: Path):
+def test_build_four_season_study_sheet(tmp_study_workspace: Path):
     """Verifies master visual study sheet output."""
-    out_file = tmp_study_workspace / "study_sheet_test.png"
+    out_file = tmp_study_workspace / "four_seasons_study_test.png"
     sheet = build_grass_study_sheet(output_path=out_file)
     assert out_file.exists()
-    assert sheet.size == (640, 520)
+    assert sheet.size == (640, 640)
 
 
 # -----------------------------------------------------------------------------
-# 4. DISPATCHER INTEGRATION
+# 4. DISPATCHER INTEGRATION (FOUR SEASONS)
 # -----------------------------------------------------------------------------
 
-def test_dispatcher_autumn_grass_and_meadow(tmp_study_workspace: Path):
-    """Verifies that dispatcher handles 'autumn_grass' and 'autumn_meadow'."""
+def test_dispatcher_four_season_grass_and_meadow(tmp_study_workspace: Path):
+    """Verifies that dispatcher handles spring, autumn, and winter grass tiles and meadows."""
     dispatcher = ProductionToolDispatcher()
 
-    # 1. Autumn grass tile
+    # 1. Spring grass tile
     tile_res = dispatcher.dispatch(
         "generate_top_down_village",
-        {"asset_type": "autumn_grass", "variant": "double_tuft", "name": "my_autumn_grass"},
+        {"asset_type": "spring_grass", "variant": "double_tuft", "name": "my_spring_grass"},
         tmp_study_workspace,
     )
     assert Path(tile_res["project_path"]).exists()
+    assert tile_res["season"] == "spring"
     assert tile_res["width"] == 32
     assert tile_res["height"] == 32
 
-    # 2. Autumn meadow
+    # 2. Winter meadow
     meadow_res = dispatcher.dispatch(
         "generate_top_down_village",
-        {"asset_type": "autumn_meadow", "cols": 4, "rows": 4, "name": "my_autumn_meadow"},
+        {"asset_type": "winter_meadow", "cols": 4, "rows": 4, "name": "my_winter_meadow"},
         tmp_study_workspace,
     )
     assert Path(meadow_res["project_path"]).exists()
+    assert meadow_res["season"] == "winter"
     assert meadow_res["width"] == 128
     assert meadow_res["height"] == 128

@@ -1178,7 +1178,10 @@ def get_pixel_art_knowledge_rules() -> List[KnowledgeRecord]:
                 "preserve_grayscale_envelope": True,
                 "summer_base_hex": "#72751b",
                 "autumn_base_hex": "#876724",
+                "spring_base_hex": "#538033",
+                "winter_base_hex": "#577462",
                 "target_luminance_y": 105,
+                "target_delta_y": 22,
             },
             confidence_score=None,
             provenance=ReferenceProvenance(

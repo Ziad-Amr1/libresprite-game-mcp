@@ -1056,30 +1056,42 @@ def _prod_generate_top_down_village(params: Dict[str, Any], workspace: Path) -> 
             "height": 256,
         }
 
-    elif asset_type in ("autumn_grass", "grass_tile", "terrain_tile"):
+    elif any(s in asset_type for s in ("grass", "terrain_tile", "lawn")):
+        season = str(params.get("season", "autumn")).lower()
+        for s in ("spring", "summer", "autumn", "winter"):
+            if s in asset_type:
+                season = s
+                break
         variant = str(params.get("variant", "double_tuft")).lower()
         from libresprite_game_mcp.generators.terrain_texture_generator import generate_terrain_tile
-        tile = generate_terrain_tile(season="autumn", variant=variant, size=32)
+        tile = generate_terrain_tile(season=season, variant=variant, size=32)
         tile_path = workspace / f"{name}.png"
         tile.save(tile_path)
         return {
             "project_path": str(tile_path),
             "asset_type": asset_type,
+            "season": season,
             "variant": variant,
             "width": 32,
             "height": 32,
         }
 
-    elif asset_type in ("autumn_meadow", "meadow", "grass_meadow"):
+    elif any(s in asset_type for s in ("meadow", "grass_field")):
+        season = str(params.get("season", "autumn")).lower()
+        for s in ("spring", "summer", "autumn", "winter"):
+            if s in asset_type:
+                season = s
+                break
         cols = int(params.get("cols", 4))
         rows = int(params.get("rows", 4))
         from libresprite_game_mcp.generators.terrain_texture_generator import build_tiled_meadow
-        meadow = build_tiled_meadow(season="autumn", cols=cols, rows=rows, size=32)
+        meadow = build_tiled_meadow(season=season, cols=cols, rows=rows, size=32)
         meadow_path = workspace / f"{name}.png"
         meadow.save(meadow_path)
         return {
             "project_path": str(meadow_path),
             "asset_type": asset_type,
+            "season": season,
             "cols": cols,
             "rows": rows,
             "width": cols * 32,
@@ -1091,7 +1103,8 @@ def _prod_generate_top_down_village(params: Dict[str, Any], workspace: Path) -> 
             f"Unsupported village asset_type: '{asset_type}'. "
             "Supported: 'anvil', 'water_well', 'market_cart', 'notice_board', "
             "'autumn_oak', 'berry_bush', 'firepit', 'blacksmith_npc', 'diorama', "
-            "'autumn_grass', 'autumn_meadow'."
+            "'autumn_grass', 'spring_grass', 'winter_grass', 'summer_grass', "
+            "'autumn_meadow', 'spring_meadow', 'winter_meadow', 'summer_meadow'."
         )
 
 

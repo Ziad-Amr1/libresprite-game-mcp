@@ -426,10 +426,18 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
         oy = 14
 
         # 1. BODY & CLOTHES LAYERS (from recolored base)
+        max_rear_pack_x = 20 if action in ("idle", "jump") else 19
+        if action in ("shadow_step", "dash"):
+            max_rear_pack_x = 18
+
         for y in range(64):
             for x in range(48):
                 c = src_frame.getpixel((x, y))
                 if c[3] > 0:
+                    # Remove rear bag / pack behind back at y in 18..37
+                    if 18 <= y <= 37 and x <= max_rear_pack_x:
+                        continue
+
                     # Remove hip satchel/bag: remap bag pixels at hip level into tunic fabric
                     if y < 38 and x in range(18, 27) and c in (
                         (143, 143, 143, 255),
@@ -449,23 +457,19 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                         else:
                             c_c.put_pixel(dx, dy, new_c)
 
-        # 2. GEAR LAYER: Polished Brass Belt Clasp (No hair ribbon)
-        belt_x = 24 + ox
-        belt_y = 35 + oy
-        if action in ("jump", "shade_jump"):
-            if frame_idx in (1, 2):
-                belt_y -= 1
-            elif frame_idx in (3, 4):
-                belt_y -= 13
-            elif frame_idx in (5, 6):
-                belt_y -= 5
-        elif action in ("move", "run", "walk"):
-            bobs = [0, 1, 0, -1, 0, 1, 0, -1]
-            belt_y += bobs[step % 8]
+        # Ensure a clean dark silhouette outline along her spine/cranium where the rear pack was removed
+        dark_outline = (24, 20, 35, 255)
+        for y in range(18 + oy, 38 + oy):
+            if 0 <= y < 64:
+                for x in range(14 + ox, 30 + ox):
+                    if 0 <= x < 64:
+                        if c_b.get_pixel(x, y)[3] > 0 or c_c.get_pixel(x, y)[3] > 0:
+                            if x > 0 and c_b.get_pixel(x - 1, y)[3] == 0 and c_c.get_pixel(x - 1, y)[3] == 0:
+                                c_c.put_pixel(x - 1, y, dark_outline)
+                            break
 
-        c_g.draw_rect(belt_x - 1, belt_y, 3, 2, fill=p["brass_base"])
-        c_g.put_pixel(belt_x - 1, belt_y, p["brass_spec"])
-        c_g.put_pixel(belt_x + 1, belt_y + 1, p["brass_shadow"])
+        # 2. GEAR LAYER: Clean unencumbered (no hair ribbon, no gold pixels)
+        # c_g is kept clean and empty for unencumbered prisoner/escapee status
 
         # 3. SHADOW LAYER: Ground contact shadow (Clean, crisp, no purple tendrils or smoke)
         foot_x = 24 + ox
@@ -501,7 +505,6 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
     c_b.draw_rect(mid_x - 3, 20 + bob_y, 6, 8, fill=p["skin_base"])
     c_c.draw_rect(mid_x - 4, 16 + bob_y, 8, 5, fill=p["hair_dark"])
     c_c.draw_rect(mid_x - 5, 28 + bob_y, 10, 12, fill=p["tunic_base"])
-    c_g.draw_rect(mid_x - 1, 35 + bob_y, 2, 2, fill=p["brass_base"])
 
     return {
         "Shadow": c_s.image,
