@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, Union
 from PIL import Image
 
-from libresprite_game_mcp.core.aseprite_file import AsepriteProject
+if TYPE_CHECKING:
+    from libresprite_game_mcp.core.aseprite_file import AsepriteProject
 
 
 def export_sprite_sheet_native(
@@ -378,4 +379,67 @@ def export_pixilart_project(
         json.dump(pixil_data, f, indent=2)
 
     return pixil_path
+
+
+def export_godot_tileset(
+    tileset_meta: Dict[str, Any],
+    sheet_texture_res_path: str,
+    output_tres_path: Union[str, Path],
+    terrain_name: Optional[str] = None,
+) -> Path:
+    """
+    Exports a 100% syntactically valid Godot 4.x TileSet (.tres) resource.
+    Configures TileSetAtlasSource, terrain peering bits, and physics collision polygons.
+    """
+    tres_path = Path(output_tres_path).resolve()
+    tres_path.parent.mkdir(parents=True, exist_ok=True)
+
+    tile_size = int(tileset_meta.get("tile_size", 16))
+    theme = terrain_name or tileset_meta.get("theme", "terrain")
+    tiles = tileset_meta.get("tiles", [])
+
+    lines = [
+        '[gd_resource type="TileSet" load_steps=3 format=3]',
+        "",
+        f'[ext_resource type="Texture2D" path="{sheet_texture_res_path}" id="1_tex"]',
+        "",
+        '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1"]',
+        'texture = ExtResource("1_tex")',
+        f'texture_region_size = Vector2i({tile_size}, {tile_size})',
+    ]
+
+    for t in tiles:
+        col = t.get("col", 0)
+        row = t.get("row", 0)
+        coord_key = f"{col}:{row}/0"
+        lines.append(f"{coord_key} = 0")
+        lines.append(f"{coord_key}/terrain_set = 0")
+        lines.append(f"{coord_key}/terrain = 0")
+
+        # Collision polygon
+        poly = t.get("collision_polygon")
+        if poly:
+            points_str = ", ".join(f"{pt[0]}, {pt[1]}" for pt in poly)
+            lines.append(f"{coord_key}/physics_layer_0/polygon_0/points = PackedVector2Array({points_str})")
+
+        # Godot Peering bits
+        peering_bits = t.get("godot_peering_bits", {})
+        for bit_name, val in peering_bits.items():
+            lines.append(f"{coord_key}/terrains_peering_bit/{bit_name} = {val}")
+
+    lines.extend([
+        "",
+        "[resource]",
+        "physics_layer_0/collision_layer = 1",
+        "terrain_set_0/mode = 0",
+        f'terrain_set_0/terrain_0/name = "{theme}"',
+        "terrain_set_0/terrain_0/color = Color(0.427, 0.667, 0.173, 1)",
+        'sources/0 = SubResource("TileSetAtlasSource_1")',
+        "",
+    ])
+
+    with open(tres_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    return tres_path
 

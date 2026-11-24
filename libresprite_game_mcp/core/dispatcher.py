@@ -419,6 +419,404 @@ def _prod_generate_spell(params: Dict[str, Any], workspace: Path) -> Dict[str, A
     return result
 
 
+def _prod_generate_furniture(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
+    prop_id = str(params.get("prop_id", "furniture_prop"))
+    category = str(params.get("category", "table"))
+    variant = str(params.get("variant", "wooden_tavern"))
+    width = int(params.get("width", 32 if category in ("table", "bed", "fireplace") else 16))
+    height = int(params.get("height", 32 if category in ("bed", "storage", "fireplace", "clock", "tapestry") else 16))
+    export_gif = bool(params.get("export_gif", True))
+    export_sheet = bool(params.get("export_sheet", False))
+    export_godot = bool(params.get("export_godot", False))
+
+    from libresprite_game_mcp.generators.furniture_generator import (
+        generate_table,
+        generate_chair,
+        generate_bed,
+        generate_bookshelf,
+        build_animated_fireplace,
+        build_animated_clock,
+        generate_tapestry,
+    )
+
+    project: Optional[AsepriteProject] = None
+    img: Optional[Image.Image] = None
+
+    if category == "table":
+        img = generate_table(table_type=variant, width=width, height=height)
+    elif category in ("seating", "chair"):
+        img = generate_chair(chair_type=variant, width=width, height=height)
+    elif category == "bed":
+        img = generate_bed(bed_type=variant, width=width, height=height)
+    elif category in ("storage", "bookshelf"):
+        img = generate_bookshelf(shelf_type=variant, width=width, height=height)
+    elif category == "fireplace":
+        project = build_animated_fireplace(width=width, height=height)
+    elif category in ("clock", "grandfather_clock"):
+        project = build_animated_clock(width=width, height=height)
+    elif category in ("tapestry", "wall_decor"):
+        img = generate_tapestry(tapestry_type=variant, width=width, height=height)
+    else:
+        img = generate_table(table_type=variant, width=width, height=height)
+
+    result = {
+        "prop_id": prop_id,
+        "category": category,
+        "variant": variant,
+        "dimensions": [width, height],
+    }
+
+    if project is not None:
+        ase_path = workspace / f"{prop_id}.aseprite"
+        project.save(ase_path)
+        result["project_path"] = str(ase_path)
+        result["aseprite_project"] = str(ase_path)
+        result["animated"] = True
+        result["frame_count"] = len(project.sprite.frames)
+
+        sheet_res = None
+        if export_sheet:
+            sheet_png = workspace / f"{prop_id}_sheet.png"
+            sheet_json = workspace / f"{prop_id}_sheet.json"
+            sheet_res = export_sprite_sheet_native(project, sheet_png, sheet_json)
+            result["sheet_png"] = str(sheet_png)
+            result["sheet_json"] = str(sheet_json)
+
+        if export_gif:
+            from libresprite_game_mcp.exporters.game_export import export_animated_gif
+            gif_path = workspace / f"{prop_id}.gif"
+            export_animated_gif(project, gif_path, scale=4)
+            result["preview_gif"] = str(gif_path)
+
+        if export_godot and sheet_res is not None:
+            godot_tres = workspace / f"{prop_id}.tres"
+            export_godot_spriteframes(
+                project=project,
+                sheet_texture_res_path=f"res://{sheet_png.name}",
+                output_tres_path=godot_tres,
+                frame_rects=sheet_res["frame_rects"],
+                sheet_size=sheet_res["sheet_size"],
+                fps=8.0,
+            )
+            result["godot_tres"] = str(godot_tres)
+
+    elif img is not None:
+        png_path = workspace / f"{prop_id}.png"
+        img.save(png_path)
+        result["project_path"] = str(png_path)
+        result["image_png"] = str(png_path)
+        result["animated"] = False
+
+    return result
+
+
+def _prod_generate_obstacle(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
+    obstacle_id = str(params.get("obstacle_id", "obstacle_trap"))
+    category = str(params.get("category", "spikes"))
+    variant = str(params.get("variant", "floor_metal"))
+    size = int(params.get("size", 16))
+    width = int(params.get("width", 32 if category in ("sawblade", "toxic_pool") else size))
+    height = int(params.get("height", 32 if category == "sawblade" else 16))
+    export_gif = bool(params.get("export_gif", True))
+    export_sheet = bool(params.get("export_sheet", True))
+    export_godot = bool(params.get("export_godot", True))
+
+    from libresprite_game_mcp.generators.obstacle_generator import (
+        build_animated_spikes,
+        build_animated_sawblade,
+        generate_crate,
+        build_animated_barrel,
+        build_animated_bear_trap,
+        build_animated_toxic_pool,
+    )
+
+    project: Optional[AsepriteProject] = None
+    img: Optional[Image.Image] = None
+
+    if category == "spikes":
+        project = build_animated_spikes(width=width, height=height, spike_type=variant)
+    elif category in ("sawblade", "buzzsaw"):
+        project = build_animated_sawblade(size=max(width, height), blade_type=variant)
+    elif category == "crate":
+        img = generate_crate(crate_type=variant, size=max(width, height))
+    elif category in ("barrel", "tnt_barrel"):
+        project = build_animated_barrel(barrel_type=variant, size=max(width, height))
+    elif category in ("bear_trap", "trap"):
+        project = build_animated_bear_trap(size=max(width, height), trap_type=variant)
+    elif category in ("toxic_pool", "hazard_pool", "acid_pool"):
+        project = build_animated_toxic_pool(width=width, height=height, pool_type=variant)
+    else:
+        project = build_animated_spikes(width=width, height=height, spike_type=variant)
+
+    result = {
+        "obstacle_id": obstacle_id,
+        "category": category,
+        "variant": variant,
+        "dimensions": [width, height],
+    }
+
+    if project is not None:
+        ase_path = workspace / f"{obstacle_id}.aseprite"
+        project.save(ase_path)
+        result["project_path"] = str(ase_path)
+        result["aseprite_project"] = str(ase_path)
+        result["animated"] = True
+        result["frame_count"] = len(project.sprite.frames)
+
+        sheet_res = None
+        if export_sheet:
+            sheet_png = workspace / f"{obstacle_id}_sheet.png"
+            sheet_json = workspace / f"{obstacle_id}_sheet.json"
+            sheet_res = export_sprite_sheet_native(project, sheet_png, sheet_json)
+            result["sheet_png"] = str(sheet_png)
+            result["sheet_json"] = str(sheet_json)
+
+        if export_gif:
+            from libresprite_game_mcp.exporters.game_export import export_animated_gif
+            gif_path = workspace / f"{obstacle_id}.gif"
+            export_animated_gif(project, gif_path, scale=4)
+            result["preview_gif"] = str(gif_path)
+
+        if export_godot and sheet_res is not None:
+            godot_tres = workspace / f"{obstacle_id}.tres"
+            export_godot_spriteframes(
+                project=project,
+                sheet_texture_res_path=f"res://{sheet_png.name}",
+                output_tres_path=godot_tres,
+                frame_rects=sheet_res["frame_rects"],
+                sheet_size=sheet_res["sheet_size"],
+                fps=8.0,
+            )
+            result["godot_tres"] = str(godot_tres)
+
+    elif img is not None:
+        png_path = workspace / f"{obstacle_id}.png"
+        img.save(png_path)
+        result["project_path"] = str(png_path)
+        result["image_png"] = str(png_path)
+        result["animated"] = False
+
+    return result
+
+
+def _prod_generate_background(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
+    from libresprite_game_mcp.generators.background_generator import (
+        generate_parallax_background,
+        save_parallax_background_assets,
+    )
+
+    background_id = str(params.get("background_id", "parallax_bg"))
+    biome = str(params.get("biome", "cozy_meadow"))
+    width = int(params.get("width", 320))
+    height = int(params.get("height", 180))
+
+    bg_data = generate_parallax_background(biome=biome, width=width, height=height)
+    saved_files = save_parallax_background_assets(bg_data, workspace, name_prefix=background_id)
+
+    result = {
+        "background_id": background_id,
+        "biome": biome,
+        "width": width,
+        "height": height,
+        "project_path": saved_files["aseprite_project"],
+        "composite_png": saved_files["composite_png"],
+        "layers": {k: saved_files[k] for k in bg_data["layers"]},
+        "parallax_json": saved_files["parallax_json"],
+        "parallax_config": bg_data["parallax_config"],
+    }
+    return result
+
+
+def _prod_generate_ui(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
+    from libresprite_game_mcp.generators.ui_generator import (
+        generate_health_mana_hud,
+        generate_ui_slot,
+        generate_inventory_grid,
+        build_animated_dialogue_box,
+        generate_action_hotbar,
+        generate_ui_button,
+        generate_minimap_compass,
+        build_full_game_hud_mockup,
+    )
+    from libresprite_game_mcp.exporters.game_export import export_animated_gif
+
+    element_id = str(params.get("element_id", "ui_element"))
+    element_type = str(params.get("element_type", "hud_mockup")).lower()
+    theme = str(params.get("theme", "royal_gold"))
+    hp_pct = float(params.get("hp_pct", 0.85))
+    mp_pct = float(params.get("mp_pct", 0.65))
+    level = int(params.get("level", 7))
+    text = params.get("text")
+    speaker = params.get("speaker", "ELDER ARIN")
+    state = str(params.get("state", "normal"))
+    rarity = str(params.get("rarity", "common"))
+    icon = params.get("icon")
+    width = params.get("width")
+    height = params.get("height")
+
+    result: Dict[str, Any] = {
+        "element_id": element_id,
+        "element_type": element_type,
+        "workspace": str(workspace),
+    }
+
+    if element_type == "hud_mockup":
+        w = int(width or 320)
+        h = int(height or 180)
+        biome = str(params.get("biome", "deep_forest"))
+        mockup_data = build_full_game_hud_mockup(bg_biome=biome, width=w, height=h)
+
+        diag_path = workspace / f"{element_id}_mockup_dialogue.png"
+        game_path = workspace / f"{element_id}_mockup_gameplay.png"
+        ase_path = workspace / f"{element_id}.aseprite"
+
+        mockup_data["composite_dialogue"].save(diag_path)
+        mockup_data["composite_gameplay"].save(game_path)
+        mockup_data["project"].save(ase_path)
+
+        # Components
+        hud_path = workspace / f"{element_id}_hud_bar.png"
+        hotbar_path = workspace / f"{element_id}_hotbar.png"
+        minimap_path = workspace / f"{element_id}_minimap.png"
+        mockup_data["hud_bar"].save(hud_path)
+        mockup_data["hotbar"].save(hotbar_path)
+        mockup_data["minimap"].save(minimap_path)
+
+        # Dialogue animated GIF
+        gif_path = workspace / f"{element_id}_dialogue.gif"
+        export_animated_gif(mockup_data["dialogue_project"], gif_path, scale=2)
+
+        result.update({
+            "project_path": str(ase_path),
+            "composite_dialogue_png": str(diag_path),
+            "composite_gameplay_png": str(game_path),
+            "hud_bar_png": str(hud_path),
+            "hotbar_png": str(hotbar_path),
+            "minimap_png": str(minimap_path),
+            "dialogue_gif": str(gif_path),
+        })
+
+    elif element_type == "hud_bar":
+        w = int(width or 124)
+        h = int(height or 28)
+        img = generate_health_mana_hud(width=w, height=h, hp_pct=hp_pct, mp_pct=mp_pct, level=level, theme=theme)
+        png_path = workspace / f"{element_id}.png"
+        img.save(png_path)
+        result.update({
+            "project_path": str(png_path),
+            "image_png": str(png_path),
+            "width": w,
+            "height": h,
+        })
+
+    elif element_type == "inventory":
+        cols = int(params.get("cols", 4))
+        rows = int(params.get("rows", 4))
+        slot_size = int(params.get("slot_size", 20))
+        title = text or "INVENTORY"
+        img = generate_inventory_grid(cols=cols, rows=rows, slot_size=slot_size, title=title)
+        png_path = workspace / f"{element_id}.png"
+        img.save(png_path)
+        result.update({
+            "project_path": str(png_path),
+            "image_png": str(png_path),
+            "width": img.width,
+            "height": img.height,
+        })
+
+    elif element_type == "dialogue_box":
+        w = int(width or 280)
+        h = int(height or 48)
+        t1 = text or "BEWARE TRAVELER... DEEP IN THE MISTY PINES"
+        t2 = params.get("text_line2", "LIES THE RUNIC SEAL OF THE ANCIENT WARDEN.")
+        project, frames = build_animated_dialogue_box(width=w, height=h, speaker=speaker, text_line1=t1, text_line2=t2)
+        ase_path = workspace / f"{element_id}.aseprite"
+        png_path = workspace / f"{element_id}.png"
+        gif_path = workspace / f"{element_id}.gif"
+        project.save(ase_path)
+        frames[0].save(png_path)
+        export_animated_gif(project, gif_path, scale=2)
+        result.update({
+            "project_path": str(ase_path),
+            "image_png": str(png_path),
+            "animated_gif": str(gif_path),
+            "frames": len(frames),
+        })
+
+    elif element_type == "hotbar":
+        slots = int(params.get("slots", 5))
+        slot_size = int(params.get("slot_size", 22))
+        active_slot = int(params.get("active_slot", 1))
+        cooldown_slot = int(params.get("cooldown_slot", 3))
+        cooldown_pct = float(params.get("cooldown_pct", 0.5))
+        img = generate_action_hotbar(num_slots=slots, slot_size=slot_size, active_slot=active_slot, cooldown_slot=cooldown_slot, cooldown_pct=cooldown_pct)
+        png_path = workspace / f"{element_id}.png"
+        img.save(png_path)
+        result.update({
+            "project_path": str(png_path),
+            "image_png": str(png_path),
+            "width": img.width,
+            "height": img.height,
+        })
+
+    elif element_type == "button":
+        w = int(width or 84)
+        h = int(height or 22)
+        btn_text = text or "START GAME"
+        img = generate_ui_button(text=btn_text, width=w, height=h, state=state, theme=theme)
+        png_path = workspace / f"{element_id}.png"
+        img.save(png_path)
+
+        # Also produce a 3-state spritesheet (normal, hover, pressed)
+        b_norm = generate_ui_button(text=btn_text, width=w, height=h, state="normal", theme=theme)
+        b_hov = generate_ui_button(text=btn_text, width=w, height=h, state="hover", theme=theme)
+        b_press = generate_ui_button(text=btn_text, width=w, height=h, state="pressed", theme=theme)
+        sheet = Image.new("RGBA", (w, h * 3), (0, 0, 0, 0))
+        sheet.alpha_composite(b_norm, (0, 0))
+        sheet.alpha_composite(b_hov, (0, h))
+        sheet.alpha_composite(b_press, (0, h * 2))
+        sheet_path = workspace / f"{element_id}_states.png"
+        sheet.save(sheet_path)
+
+        result.update({
+            "project_path": str(png_path),
+            "image_png": str(png_path),
+            "states_sheet": str(sheet_path),
+            "width": w,
+            "height": h,
+        })
+
+    elif element_type == "slot":
+        sz = int(width or 20)
+        cnt = params.get("count")
+        img = generate_ui_slot(size=sz, state=state, rarity=rarity, icon=icon, count=cnt)
+        png_path = workspace / f"{element_id}.png"
+        img.save(png_path)
+        result.update({
+            "project_path": str(png_path),
+            "image_png": str(png_path),
+            "width": sz,
+            "height": sz,
+        })
+
+    elif element_type == "minimap":
+        sz = int(width or 40)
+        img = generate_minimap_compass(size=sz)
+        png_path = workspace / f"{element_id}.png"
+        img.save(png_path)
+        result.update({
+            "project_path": str(png_path),
+            "image_png": str(png_path),
+            "width": sz,
+            "height": sz,
+        })
+
+    else:
+        raise ValueError(f"Unsupported UI element_type: '{element_type}'.")
+
+    return result
+
+
 def _prod_apply_outline(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
     project_path_str = params.get("project_path") or params.get("input_file")
     if not project_path_str:
@@ -613,6 +1011,30 @@ class ProductionToolDispatcher(BaseToolDispatcher):
                 description="Generates procedural pixel art magic spells, projectiles, impacts, and auras",
                 output_keys=["project_path", "spell_id"],
             ),
+            "generate_furniture": ToolContract(
+                name="generate_furniture",
+                handler=_prod_generate_furniture,
+                description="Generates pixel art furniture and interior props",
+                output_keys=["project_path", "prop_id"],
+            ),
+            "generate_obstacle": ToolContract(
+                name="generate_obstacle",
+                handler=_prod_generate_obstacle,
+                description="Generates animated traps, obstacles, and environmental hazards",
+                output_keys=["project_path", "obstacle_id"],
+            ),
+            "generate_background": ToolContract(
+                name="generate_background",
+                handler=_prod_generate_background,
+                description="Generates multi-layer seamless parallax backgrounds",
+                output_keys=["project_path", "composite_png"],
+            ),
+            "generate_ui": ToolContract(
+                name="generate_ui",
+                handler=_prod_generate_ui,
+                description="Generates pixel art UI and HUD components, inventory grids, dialogue boxes, and mockups",
+                output_keys=["project_path", "element_id"],
+            ),
             "apply_outline": ToolContract(
                 name="apply_outline",
                 handler=_prod_apply_outline,
@@ -671,4 +1093,6 @@ class MockToolDispatcher(BaseToolDispatcher):
             return {"saved_path": "mock.pixil", "format": "pixil", "exported": True}
         elif tool_name == "generate_spell":
             return {"project_path": "mock_spell.aseprite", "spell_id": params.get("spell_id", "spell_fx"), "exported": True}
+        elif tool_name == "generate_ui":
+            return {"project_path": "mock_ui.aseprite", "element_id": params.get("element_id", "ui_element"), "exported": True}
         return {"status": "ok", "qa_passed": True}

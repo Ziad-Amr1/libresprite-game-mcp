@@ -1,0 +1,61 @@
+{
+  "biome": "abyssal_void",
+  "resolution": [
+    320,
+    180
+  ],
+  "seamless_repeat_size": [
+    320,
+    0
+  ],
+  "layers": {
+    "layer_0_sky": {
+      "layer_name": "Sky",
+      "motion_scale": [
+        0.0,
+        0.0
+      ],
+      "scroll_speed": [
+        2.0,
+        0.0
+      ],
+      "repeat_size": [
+        320,
+        0
+      ]
+    },
+    "layer_1_far": {
+      "layer_name": "Far",
+      "motion_scale": [
+        0.2,
+        0.05
+      ],
+      "repeat_size": [
+        320,
+        0
+      ]
+    },
+    "layer_2_mid": {
+      "layer_name": "Mid",
+      "motion_scale": [
+        0.5,
+        0.2
+      ],
+      "repeat_size": [
+        320,
+        0
+      ]
+    },
+    "layer_3_near": {
+      "layer_name": "Near",
+      "motion_scale": [
+        0.85,
+        0.5
+      ],
+      "repeat_size": [
+        320,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "title_text": "CYBER CITY",
+  "subtitle": "NEO TOKYO 2099",
+  "theme": "cyberpunk_neon",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 186,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_cyberpunk_neon.aseprite",
+  "png_path": "game_assets\\titles\\title_cyberpunk_neon.png",
+  "gif_path": "game_assets\\titles\\title_cyberpunk_neon.gif"
+}

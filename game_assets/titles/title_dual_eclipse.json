@@ -1,0 +1,21 @@
+{
+  "title_text": "LUMEN & UMBRA",
+  "subtitle": "ECHOES OF THE ECLIPSE",
+  "theme": "dual_eclipse",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 222,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_dual_eclipse.aseprite",
+  "png_path": "game_assets\\titles\\title_dual_eclipse.png",
+  "gif_path": "game_assets\\titles\\title_dual_eclipse.gif"
+}

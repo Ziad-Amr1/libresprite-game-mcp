@@ -1,0 +1,21 @@
+{
+  "title_text": "IRON SIEGE",
+  "subtitle": "TACTICAL DEFENSE",
+  "theme": "steel_chrome",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 186,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_steel_chrome.aseprite",
+  "png_path": "game_assets\\titles\\title_steel_chrome.png",
+  "gif_path": "game_assets\\titles\\title_steel_chrome.gif"
+}

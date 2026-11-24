@@ -1,0 +1,21 @@
+{
+  "title_text": "INFERNO QUEST",
+  "subtitle": "RETRO ARCADE",
+  "theme": "arcade_fire",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 222,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_arcade_fire.aseprite",
+  "png_path": "game_assets\\titles\\title_arcade_fire.png",
+  "gif_path": "game_assets\\titles\\title_arcade_fire.gif"
+}

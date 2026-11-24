@@ -59,6 +59,8 @@ class KnowledgeCategory(str, Enum):
     ANIMATION_TIMING = "animation_timing"
     COMPOSITION = "composition"
     VFX_SPELLS = "vfx_spells"
+    BACKGROUNDS = "backgrounds"
+    UI = "ui"
     GENERAL = "general"
 
 

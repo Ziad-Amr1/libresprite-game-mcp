@@ -66,6 +66,37 @@ from libresprite_game_mcp.generators.vfx_generator import (
     build_animated_aoe_rune,
     build_animated_shield_aura,
 )
+from libresprite_game_mcp.generators.furniture_generator import (
+    generate_table,
+    generate_chair,
+    generate_bed,
+    generate_bookshelf,
+    build_animated_fireplace,
+    build_animated_clock,
+    generate_tapestry,
+)
+from libresprite_game_mcp.generators.obstacle_generator import (
+    build_animated_spikes,
+    build_animated_sawblade,
+    generate_crate,
+    build_animated_barrel,
+    build_animated_bear_trap,
+    build_animated_toxic_pool,
+)
+from libresprite_game_mcp.generators.background_generator import (
+    generate_parallax_background,
+    save_parallax_background_assets,
+)
+from libresprite_game_mcp.generators.ui_generator import (
+    generate_health_mana_hud,
+    generate_ui_slot,
+    generate_inventory_grid,
+    build_animated_dialogue_box,
+    generate_action_hotbar,
+    generate_ui_button,
+    generate_minimap_compass,
+    build_full_game_hud_mockup,
+)
 from libresprite_game_mcp.exporters.game_export import (
     export_sprite_sheet_native,
     export_godot_spriteframes,
@@ -608,6 +639,286 @@ def create_spell_effect(
         result["godot_tres"] = str(godot_tres)
 
     return result
+
+
+@mcp.tool()
+def create_furniture_prop(
+    category: str = "table",  # "table", "seating", "bed", "storage", "fireplace", "clock", "tapestry"
+    name: str = "furniture_prop",
+    variant: str = "wooden_tavern",
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+    export_gif: bool = True,
+    export_sheet: bool = False,
+    export_godot: bool = False,
+    output_dir: Optional[str] = None,
+) -> Dict:
+    """
+    Generates volumetric pixel art furniture, decor, and interior animated props.
+    Supported categories & variants:
+      - table: wooden_tavern, scholar_desk, stone_altar
+      - seating: wooden_chair, cushioned_stool, royal_throne, crypt_throne
+      - bed: rustic_wood, royal_canopy
+      - storage: library_bookshelf, alchemist_cabinet
+      - fireplace: stone_crackling (animated fire)
+      - clock: grandfather_clock (animated swinging pendulum)
+      - tapestry: royal_sun, arcane_eye (wall hanging woven banner)
+    """
+    out_dir = safe_resolve_output_dir(output_dir)
+    w = width or (32 if category in ("table", "bed", "fireplace") else 16)
+    h = height or (32 if category in ("bed", "storage", "fireplace", "clock", "tapestry") else 16)
+
+    project = None
+    img = None
+
+    if category == "table":
+        img = generate_table(table_type=variant, width=w, height=h)
+    elif category in ("seating", "chair"):
+        img = generate_chair(chair_type=variant, width=w, height=h)
+    elif category == "bed":
+        img = generate_bed(bed_type=variant, width=w, height=h)
+    elif category in ("storage", "bookshelf"):
+        img = generate_bookshelf(shelf_type=variant, width=w, height=h)
+    elif category == "fireplace":
+        project = build_animated_fireplace(width=w, height=h)
+    elif category in ("clock", "grandfather_clock"):
+        project = build_animated_clock(width=w, height=h)
+    elif category in ("tapestry", "wall_decor"):
+        img = generate_tapestry(tapestry_type=variant, width=w, height=h)
+    else:
+        img = generate_table(table_type=variant, width=w, height=h)
+
+    result = {
+        "category": category,
+        "variant": variant,
+        "dimensions": f"{w}x{h}",
+    }
+
+    if project is not None:
+        ase_path = out_dir / f"{name}.aseprite"
+        project.save(ase_path)
+        result["aseprite_project"] = str(ase_path)
+        result["animated"] = True
+        result["frame_count"] = len(project.sprite.frames)
+
+        sheet_res = None
+        if export_sheet:
+            sheet_png = out_dir / f"{name}_sheet.png"
+            sheet_json = out_dir / f"{name}_sheet.json"
+            sheet_res = export_sprite_sheet_native(project, sheet_png, sheet_json)
+            result["sheet_png"] = str(sheet_png)
+            result["sheet_json"] = str(sheet_json)
+
+        if export_gif:
+            gif_path = out_dir / f"{name}.gif"
+            export_animated_gif(project, gif_path, scale=4)
+            result["preview_gif"] = str(gif_path)
+
+        if export_godot and sheet_res is not None:
+            godot_tres = out_dir / f"{name}.tres"
+            export_godot_spriteframes(
+                project=project,
+                sheet_texture_res_path=f"res://{name}_sheet.png",
+                output_tres_path=godot_tres,
+                frame_rects=sheet_res["frame_rects"],
+                sheet_size=sheet_res["sheet_size"],
+                fps=8.0,
+            )
+            result["godot_tres"] = str(godot_tres)
+
+    elif img is not None:
+        png_path = out_dir / f"{name}.png"
+        img.save(png_path)
+        result["image_png"] = str(png_path)
+        result["animated"] = False
+
+    return result
+
+
+@mcp.tool()
+def create_obstacle_hazard(
+    category: str = "spikes",  # "spikes", "sawblade", "crate", "barrel", "bear_trap", "toxic_pool"
+    name: str = "obstacle_hazard",
+    variant: str = "floor_metal",
+    size: int = 16,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+    export_gif: bool = True,
+    export_sheet: bool = True,
+    export_godot: bool = True,
+    output_dir: Optional[str] = None,
+) -> Dict:
+    """
+    Generates animated traps, obstacles, and environmental hazards.
+    Supported categories & variants:
+      - spikes: floor_metal, floor_blood (4-frame retractable floor trap)
+      - sawblade: steel_circular (4-frame spinning buzzsaw with glint and speed blur)
+      - crate: wooden_cargo, reinforced_metal, ancient_stone (stackable cargo box)
+      - barrel: explosive_tnt (4-frame sparked burning fuse barrel)
+      - bear_trap: iron_jaw (4-frame armed open -> snap shut -> interlocked teeth)
+      - toxic_pool: acid, lava, void_ooze (4-frame bubbling chemical/lava pool)
+    """
+    out_dir = safe_resolve_output_dir(output_dir)
+    w = width or (32 if category in ("sawblade", "toxic_pool") else size)
+    h = height or (32 if category == "sawblade" else (16 if category == "toxic_pool" else size))
+
+    project = None
+    img = None
+
+    if category == "spikes":
+        project = build_animated_spikes(width=w, height=h, spike_type=variant)
+    elif category in ("sawblade", "buzzsaw"):
+        project = build_animated_sawblade(size=max(w, h), blade_type=variant)
+    elif category == "crate":
+        img = generate_crate(crate_type=variant, size=max(w, h))
+    elif category in ("barrel", "tnt_barrel"):
+        project = build_animated_barrel(barrel_type=variant, size=max(w, h))
+    elif category in ("bear_trap", "trap"):
+        project = build_animated_bear_trap(size=max(w, h), trap_type=variant)
+    elif category in ("toxic_pool", "hazard_pool", "acid_pool"):
+        project = build_animated_toxic_pool(width=w, height=h, pool_type=variant)
+    else:
+        project = build_animated_spikes(width=w, height=h, spike_type=variant)
+
+    result = {
+        "category": category,
+        "variant": variant,
+        "dimensions": f"{w}x{h}",
+    }
+
+    if project is not None:
+        ase_path = out_dir / f"{name}.aseprite"
+        project.save(ase_path)
+        result["aseprite_project"] = str(ase_path)
+        result["animated"] = True
+        result["frame_count"] = len(project.sprite.frames)
+
+        sheet_res = None
+        if export_sheet:
+            sheet_png = out_dir / f"{name}_sheet.png"
+            sheet_json = out_dir / f"{name}_sheet.json"
+            sheet_res = export_sprite_sheet_native(project, sheet_png, sheet_json)
+            result["sheet_png"] = str(sheet_png)
+            result["sheet_json"] = str(sheet_json)
+
+        if export_gif:
+            gif_path = out_dir / f"{name}.gif"
+            export_animated_gif(project, gif_path, scale=4)
+            result["preview_gif"] = str(gif_path)
+
+        if export_godot and sheet_res is not None:
+            godot_tres = out_dir / f"{name}.tres"
+            export_godot_spriteframes(
+                project=project,
+                sheet_texture_res_path=f"res://{name}_sheet.png",
+                output_tres_path=godot_tres,
+                frame_rects=sheet_res["frame_rects"],
+                sheet_size=sheet_res["sheet_size"],
+                fps=8.0,
+            )
+            result["godot_tres"] = str(godot_tres)
+
+    elif img is not None:
+        png_path = out_dir / f"{name}.png"
+        img.save(png_path)
+        result["image_png"] = str(png_path)
+        result["animated"] = False
+
+    return result
+
+
+@mcp.tool()
+def create_parallax_background(
+    biome: str = "deep_forest",  # "deep_forest", "misty_pines", "enchanted_forest", "cozy_meadow", "velvet_cavern", "radiant_citadel", "abyssal_void"
+    name: str = "parallax_bg",
+    width: int = 320,
+    height: int = 180,
+    output_dir: Optional[str] = None,
+) -> Dict:
+    """
+    Generates a horizontally seamless retro 16:9 parallax background (3-layer or 4-layer).
+    Produces:
+      - Individual separated layer PNG textures (Back, Mid, Fore or Sky, Far, Mid, Near)
+      - Layered .aseprite project
+      - Full alpha-blended composite preview PNG
+      - Godot 4.x Parallax2D configuration JSON (motion scale, scroll speed, repeat size)
+    Supported biomes:
+      - 3-Layer Forest Biomes:
+        * deep_forest: Sunlit ancient oak forest, god rays, mid oak trunks, foreground gnarled roots & fireflies
+        * misty_pines: Dense foggy evergreen forest, needle boughs, wet slate boulders, sword ferns
+        * enchanted_forest: Bioluminescent twilight spirit woods, glowing mushrooms, willow tendrils, will-o'-the-wisps
+      - 4-Layer Biomes:
+        * cozy_meadow: Sky gradient + cumulus clouds, distant mountain peaks, pine forest hills, near wildflower ridge
+        * velvet_cavern: Deep slate gradient + spore dust, stalactite arches, cyan crystal ridges, near moss vines
+        * radiant_citadel: Golden sunrise + sunbeams, palace spires & domes, floating aqueducts, near colonnade
+        * abyssal_void: Cosmic purple void + nebula dust, shattered moons & monoliths, floating void islands, near tendril spires
+    """
+    out_dir = safe_resolve_output_dir(output_dir)
+    bg_data = generate_parallax_background(biome=biome, width=width, height=height)
+    saved_files = save_parallax_background_assets(bg_data, out_dir, name_prefix=name)
+
+    return {
+        "biome": biome,
+        "width": width,
+        "height": height,
+        "aseprite_project": saved_files["aseprite_project"],
+        "composite_png": saved_files["composite_png"],
+        "layers": {k: saved_files[k] for k in bg_data["layers"]},
+        "parallax_json": saved_files["parallax_json"],
+        "parallax_config": bg_data["parallax_config"],
+    }
+
+
+@mcp.tool()
+def create_game_ui_element(
+    element_type: str = "hud_mockup",  # "hud_mockup", "hud_bar", "inventory", "dialogue_box", "hotbar", "button", "slot", "minimap"
+    name: str = "game_ui",
+    theme: str = "royal_gold",
+    hp_pct: float = 0.85,
+    mp_pct: float = 0.65,
+    level: int = 7,
+    text: Optional[str] = None,
+    speaker: Optional[str] = "ELDER ARIN",
+    state: str = "normal",  # "normal", "hover", "pressed", "selected"
+    rarity: str = "common",  # "common", "rare", "epic", "legendary"
+    icon: Optional[str] = None,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+    output_dir: Optional[str] = None,
+) -> Dict:
+    """
+    Generates retro pixel art UI and HUD components:
+      - hud_mockup: Full 320x180 playable in-game HUD screenshot with health bar, minimap, hotbar, and dialogue popup
+      - hud_bar: Dual HP/MP status bar with portrait gem and level badge
+      - inventory: 4x4 modal inventory window with rarity slots, gold counter, and close button
+      - dialogue_box: 9-slice RPG dialogue frame with speaker nameplate and 4-frame blinking prompt arrow
+      - hotbar: 5-slot numbered skill action hotbar with cooldown sweep
+      - button: Menu button in normal, hover, and pressed states (plus 3-state sheet)
+      - slot: Individual inventory slot with rarity border and icon
+      - minimap: Circular radar compass with cardinal markers and blips
+    """
+    out_dir = safe_resolve_output_dir(output_dir)
+
+    params = {
+        "element_id": name,
+        "element_type": element_type,
+        "theme": theme,
+        "hp_pct": hp_pct,
+        "mp_pct": mp_pct,
+        "level": level,
+        "text": text,
+        "speaker": speaker,
+        "state": state,
+        "rarity": rarity,
+        "icon": icon,
+        "width": width,
+        "height": height,
+    }
+
+    from libresprite_game_mcp.core.dispatcher import ProductionToolDispatcher
+    dispatcher = ProductionToolDispatcher()
+    res = dispatcher.dispatch("generate_ui", params, out_dir)
+    return res
 
 
 @mcp.tool()

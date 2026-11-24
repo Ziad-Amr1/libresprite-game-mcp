@@ -559,6 +559,357 @@ def get_pixel_art_knowledge_rules() -> List[KnowledgeRecord]:
                 validation_status="COMMUNITY_CONSENSUS",
             ),
         ),
+
+        # 16. Atmospheric Perspective & Value Compression (Saint11, Slynyrd)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.BACKGROUNDS,
+            rule_name="Atmospheric Perspective & Value Compression",
+            description=(
+                "As landscape layers recede into the distance, air particles scatter light causing distant planes to "
+                "compress their value range toward ambient sky brightness, lose saturation, and shift toward the sky hue. "
+                "Distant mountains/canopies must NEVER have deep black shadows. Darkest darks and widest contrast range "
+                "belong strictly to the foreground plane."
+            ),
+            conditions={"task_category": "background", "asset_category": "parallax"},
+            recommendations={
+                "value_compression_factor_far": 0.35,
+                "ambient_sky_tint_far": True,
+                "allow_pure_black_in_distance": False,
+                "foreground_full_contrast": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Parallax and Depth in Pixel Art Landscapes",
+                author="Pedro Medeiros (Saint11) & Slynyrd",
+                source_url="https://saint11.art/img/pixel-tutorials/",
+                access_date="2026-11-24",
+                extracted_principle="Distant layers compress values and shift toward ambient sky color; foreground keeps deepest shadows.",
+                interpretation="Fade distant tree silhouettes into the sky gradient; save high-contrast shadows for near trunks and ground.",
+                applicable_asset_categories=["background", "parallax", "environment"],
+                applicable_resolutions=["320x180", "640x360", "256x144"],
+                applicable_styles=["pixel_art", "landscape", "parallax"],
+                known_limitations=["Does not apply to deep indoor dungeon rooms with uniform artificial illumination."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 17. Volumetric Foliage Clumping & Negative Space (Saint11)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.BACKGROUNDS,
+            rule_name="Volumetric Foliage Clumping & Negative Space",
+            description=(
+                "Tree canopies and foliage masses must be structured as distinct spherical leaf clouds (mini-clusters) "
+                "with an illuminated top crown, mid-tone body, and shaded underside. Foliage must not be uniform noise or flat disks. "
+                "Carve pockets of shadow and negative space (sky holes) through the leaf clumps to give trees volumetric depth."
+            ),
+            conditions={"task_category": "background", "asset_type": "foliage"},
+            recommendations={
+                "foliage_clumping_mode": "spherical_clusters",
+                "carve_negative_space_sky_holes": True,
+                "shaded_underside_ratio": 0.4,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Drawing Trees and Foliage in Pixel Art",
+                author="Pedro Medeiros (Saint11)",
+                source_url="https://saint11.art/img/pixel-tutorials/",
+                access_date="2026-11-24",
+                extracted_principle="Structure foliage into volumetric clusters of leaf clouds with clear light source and sky holes.",
+                interpretation="Paint trees using overlapping spherical leaf masses with shaded bases and transparent sky peeking through branches.",
+                applicable_asset_categories=["background", "tileset", "foliage"],
+                applicable_resolutions=["16x16", "32x32", "320x180"],
+                applicable_styles=["pixel_art", "nature"],
+                known_limitations=["Dead withered trees or winter leafless branches focus purely on branch silhouettes."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 18. Foreground Framing & Edge Cropping (Slynyrd, Greer)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.BACKGROUNDS,
+            rule_name="Foreground Framing & Edge Cropping",
+            description=(
+                "Frame landscape compositions by having large foreground elements (massive ancient tree trunks, drooping canopy "
+                "boughs, arching gnarled roots) cut across the canvas edges and corners. These dark framing silhouettes establish "
+                "immediate spatial depth, pushing the mid-ground and distant backdrop deeper into the 2D viewport."
+            ),
+            conditions={"task_category": "background", "layer": "foreground"},
+            recommendations={
+                "edge_cropping_elements": ["massive_trunk", "hanging_vines", "root_flares"],
+                "framing_silhouette_contrast": "dark_rich",
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Framing and Composition for 2D Side-Scrollers",
+                author="Slynyrd & Brandon James Greer",
+                source_url="https://www.slynyrd.com/blog/pixel-art-backgrounds",
+                access_date="2026-11-24",
+                extracted_principle="Crop oversized foreground elements against the viewport edge to frame the scene and enhance depth.",
+                interpretation="Place heavy trunk silhouettes and hanging boughs along the screen borders to frame the visible play area.",
+                applicable_asset_categories=["background", "parallax", "diorama"],
+                applicable_resolutions=["320x180", "640x360"],
+                applicable_styles=["pixel_art", "side_scroller"],
+                known_limitations=["Vast open desert or ocean backgrounds may intentionally omit framing to convey endless expansiveness."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 19. Texture Density Hierarchy & Detail Graduation (Greer, MortMort)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.BACKGROUNDS,
+            rule_name="Texture Density Hierarchy & Detail Graduation",
+            description=(
+                "Pixel art backgrounds must enforce a strict detail graduation hierarchy across parallax planes. "
+                "High-frequency textures (individual bark fissures, moss dots, fern frond teeth) belong exclusively to the "
+                "near foreground. The midground simplifies into broader shaded clusters, and distant background layers "
+                "remain smooth, broad silhouettes with zero micro-noise."
+            ),
+            conditions={"task_category": "background"},
+            recommendations={
+                "foreground_texture_density": "high",
+                "midground_texture_density": "moderate_clusters",
+                "background_texture_density": "smooth_silhouette",
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Detail Hierarchy and Visual Noise in Pixel Art",
+                author="Brandon James Greer & MortMort",
+                source_url="https://youtube.com/c/BrandonJamesGreer",
+                access_date="2026-11-24",
+                extracted_principle="High frequency detail in distant layers creates visual noise and breaks atmospheric perspective.",
+                interpretation="Concentrate fine pixel details on the foreground; keep mid and far planes simplified and clumped.",
+                applicable_asset_categories=["background", "parallax"],
+                applicable_resolutions=["320x180", "640x360"],
+                applicable_styles=["pixel_art"],
+                known_limitations=["Does not apply to minimalist monochrome art styles."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 20. Hue-Shifted Lighting & Rim Separation (Saint11, MiniBoss)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.BACKGROUNDS,
+            rule_name="Hue-Shifted Lighting & Rim Separation",
+            description=(
+                "Background elements must not shade simply by adjusting luminance. Sunlit leaf highlights must shift warm "
+                "(yellow-green), while shadowed undersides shift cool (teal-blue). Mid-ground tree trunks and foliage use "
+                "subtle 1-pixel rim highlights along the sun-facing edge to cleanly separate them from the atmospheric backdrop "
+                "without requiring heavy dark outlines."
+            ),
+            conditions={"task_category": "background", "shading": "volumetric"},
+            recommendations={
+                "highlight_hue_shift": "warm_yellow",
+                "shadow_hue_shift": "cool_blue_teal",
+                "edge_rim_lighting": True,
+                "avoid_heavy_black_outlines_in_midground": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Color and Shading in Nature Pixel Art",
+                author="Pedro Medeiros (Saint11)",
+                source_url="https://saint11.art/img/pixel-tutorials/",
+                access_date="2026-11-24",
+                extracted_principle="Shift hue warm in light and cool in shadow; use rim light to separate planes instead of black outlines.",
+                interpretation="Highlight foliage with golden yellow-greens and shadow with teal; apply rim light to mid-ground trunks.",
+                applicable_asset_categories=["background", "parallax", "foliage"],
+                applicable_resolutions=["320x180", "640x360"],
+                applicable_styles=["pixel_art", "painterly"],
+                known_limitations=["Stylized retro gameboy 4-color palettes cannot perform multi-hue shifts."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 21. UI High-Contrast Backing & Outer Silhouette Inking (Slynyrd, Pixelblog)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.UI,
+            rule_name="UI High-Contrast Backing & Outer Silhouette Inking",
+            description=(
+                "HUD elements sit directly on top of unpredictable, highly dynamic game environments. "
+                "To maintain instant readability and prevent visual noise bleedthrough, every UI container, bar, and label "
+                "must use opaque or high-opacity (>90%) dark backing plates, crisp 1-pixel outer borders, and subtle 1-pixel "
+                "drop shadows under all typography and glyphs."
+            ),
+            conditions={"task_category": "ui", "element": "container"},
+            recommendations={
+                "min_backing_opacity": 0.90,
+                "outer_border_width": 1,
+                "typography_drop_shadow": True,
+                "avoid_transparent_hollow_hud": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Pixelblog - UX/UI Design Basics",
+                author="Raymond Schlitter (Slynyrd)",
+                source_url="https://www.slynyrd.com/blog/2019/3/19/pixelblog-26-uxui-design-basics",
+                access_date="2026-11-24",
+                extracted_principle="HUD elements must contrast against busy backgrounds using dark outlines, solid backings, and drop shadows.",
+                interpretation="Wrap HUD elements in dark 1px slate silhouettes and give text 1px bottom-right drop shadows for maximum legibility.",
+                applicable_asset_categories=["ui", "hud", "dialogue", "inventory"],
+                applicable_resolutions=["any"],
+                applicable_styles=["retro_pixel_ui"],
+                known_limitations=["Minimalist diegetic in-world floating signs may use semi-transparency without drop shadows."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 22. Modular 9-Slice Architecture & Integer Grid Alignment (Saint11, MiniBoss)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.UI,
+            rule_name="Modular 9-Slice Architecture & Integer Grid Alignment",
+            description=(
+                "All dialogue boxes, inventory windows, and buttons must be architected as 9-slice patch rects: "
+                "fixed corner brackets (e.g. 4x4 or 6x6 pixels with rivets or filigree), repeating 1D horizontal/vertical border tiles, "
+                "and an expandable interior center. Elements must strictly conform to integer pixel scaling without sub-pixel fractional coordinates."
+            ),
+            conditions={"task_category": "ui", "element": "scalable_window"},
+            recommendations={
+                "use_9_slice_geometry": True,
+                "fixed_corner_size": (4, 4),
+                "strict_integer_pixel_grid": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Nine-Slice UI and Border Design in Pixel Art",
+                author="Pedro Medeiros (Saint11)",
+                source_url="https://saint11.art/img/pixel-tutorials/",
+                access_date="2026-11-24",
+                extracted_principle="Design scalable UI with fixed corner brackets, tileable borders, and seamless center fills.",
+                interpretation="Separate UI boxes into 9 distinct regions so game engines can stretch them cleanly without distorting corners.",
+                applicable_asset_categories=["ui", "dialogue_box", "button", "inventory_window"],
+                applicable_resolutions=["any"],
+                applicable_styles=["retro_pixel_ui"],
+                known_limitations=["Fixed-size icons and status portrait gems do not stretch."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 23. Hierarchical Faux-3D Bevel Lighting & Recessed Slots (Slynyrd, Pixelblog)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.UI,
+            rule_name="Hierarchical Faux-3D Bevel Lighting & Recessed Slots",
+            description=(
+                "To establish clear tactile affordance in 2D UI: "
+                "1. Raised elements (buttons, window frames): Top and left edges receive a 1-pixel highlight; bottom and right edges receive a 1-pixel shadow. "
+                "2. Recessed/inset elements (item slots, empty meter tracks): Inverted bevel with dark shadow on top and left, and subtle warm highlight on bottom and right. "
+                "3. Pressed states: Invert the button bevel from raised to recessed and shift inner text +1px down and right."
+            ),
+            conditions={"task_category": "ui", "element": "interactive"},
+            recommendations={
+                "raised_bevel_highlight": "top_left",
+                "raised_bevel_shadow": "bottom_right",
+                "recessed_bevel_shadow": "top_left",
+                "pressed_state_offset": (1, 1),
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Tactile UI and Affordance in Retro Games",
+                author="Raymond Schlitter (Slynyrd)",
+                source_url="https://www.slynyrd.com/blog/2019/3/19/pixelblog-26-uxui-design-basics",
+                access_date="2026-11-24",
+                extracted_principle="Use opposite directional bevels to differentiate raised buttons from sunken item slots.",
+                interpretation="Top-left light / bottom-right shadow indicates clickable; top-left shadow indicates socket or container.",
+                applicable_asset_categories=["ui", "button", "inventory_slot", "meter_track"],
+                applicable_resolutions=["any"],
+                applicable_styles=["retro_pixel_ui"],
+                known_limitations=["Flat-design minimalist pixel art intentionally ignores bevel lighting."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 24. Chromatic Rarity Framing & Value Economy (Saint11, MiniBoss)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.UI,
+            rule_name="Chromatic Rarity Framing & Value Economy",
+            description=(
+                "Reserve high-chroma, saturated primary and secondary hues strictly for critical status signals: "
+                "Crimson red for HP, vibrant azure for MP, gold for coins/objectives, and standard tier colors for item rarity "
+                "(Slate = Common, Sky Blue = Rare, Royal Purple = Epic, Amber Gold = Legendary). "
+                "All UI window backings and neutral structural framing must remain muted desaturated dark slates (#0f172a / #1e293b)."
+            ),
+            conditions={"task_category": "ui", "element": "color_coding"},
+            recommendations={
+                "status_hp_color": "crimson_red",
+                "status_mp_color": "vibrant_azure",
+                "rarity_colors": {"common": "slate", "rare": "sky_blue", "epic": "royal_purple", "legendary": "amber_gold"},
+                "neutral_frame_saturation": "low_desaturated_dark",
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Color Economy and Signaling in UI Design",
+                author="Pedro Medeiros (Saint11)",
+                source_url="https://saint11.art/img/pixel-tutorials/",
+                access_date="2026-11-24",
+                extracted_principle="Keep UI frames neutral and desaturated so player attention goes immediately to vital colored feedback.",
+                interpretation="Mute the chrome so colored bars, icons, and rarity rims pop with high visual hierarchy.",
+                applicable_asset_categories=["ui", "hud", "slot", "item_rarity"],
+                applicable_resolutions=["any"],
+                applicable_styles=["retro_pixel_ui"],
+                known_limitations=["Monochromatic GameBoy UI uses 4 luminance values instead of chromatic hue coding."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 25. Calm Animated Feedback & Kinetic Indicator Clocks (Saint11, MiniBoss)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.UI,
+            rule_name="Calm Animated Feedback & Kinetic Indicator Clocks",
+            description=(
+                "UI animation loops must remain calm, purposeful, and non-distracting: "
+                "1. Text dialogue advance prompts: Gentle 4-frame downward bob (1px down, 1px hold, 1px up, 1px hold) at 150-180ms per frame. "
+                "2. Skill cooldown overlays: Smooth clockwise radial sweep or vertical wipe with semi-transparent black overlay (alpha 140-160) and yellow countdown text. "
+                "3. Avoid rapid flashing or seizure-inducing strobing on idle HUD elements."
+            ),
+            conditions={"task_category": "ui", "element": "animation"},
+            recommendations={
+                "dialogue_prompt_cycle": "4_frame_gentle_bob",
+                "cooldown_sweep_opacity": 160,
+                "avoid_rapid_flashing": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="UI Animation, Feedback and Juice",
+                author="Pedro Medeiros (Saint11)",
+                source_url="https://saint11.art/img/pixel-tutorials/",
+                access_date="2026-11-24",
+                extracted_principle="UI animations should be subtle and informative, never distracting from character action.",
+                interpretation="Use gentle 2-3 pixel motions and smooth clock sweeps for UI loops.",
+                applicable_asset_categories=["ui", "dialogue_arrow", "cooldown_indicator", "hud_animation"],
+                applicable_resolutions=["any"],
+                applicable_styles=["retro_pixel_ui"],
+                known_limitations=["Critical danger warnings (e.g. 5% HP heartbeat) may briefly pulse with higher intensity."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
     ]
 
 
@@ -567,7 +918,7 @@ def seed_art_bible_knowledge(
     overwrite: bool = False,
 ) -> List[KnowledgeRecord]:
     """
-    Idempotently seeds the 15 universal Art Bible external reference rules (Characters, Environments, and Spells/VFX) into the provided repository.
+    Idempotently seeds the 25 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI) into the provided repository.
     If a rule with the same rule_name already exists and overwrite is False, it preserves the existing rule.
     Returns the list of seeded/existing KnowledgeRecords.
     """

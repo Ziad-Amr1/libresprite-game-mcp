@@ -1,0 +1,107 @@
+{
+  "frames": {
+    "frame_000": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 16,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 32
+      },
+      "duration": 130
+    },
+    "frame_001": {
+      "frame": {
+        "x": 18,
+        "y": 1,
+        "w": 16,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 32
+      },
+      "duration": 130
+    },
+    "frame_002": {
+      "frame": {
+        "x": 35,
+        "y": 1,
+        "w": 16,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 32
+      },
+      "duration": 130
+    },
+    "frame_003": {
+      "frame": {
+        "x": 52,
+        "y": 1,
+        "w": 16,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 32
+      },
+      "duration": 130
+    }
+  },
+  "meta": {
+    "app": "LibreSprite Game MCP",
+    "version": "1.0",
+    "image": "animated_clock_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 69,
+      "h": 34
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "tick",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      }
+    ]
+  }
+}
