@@ -922,6 +922,46 @@ def create_game_ui_element(
 
 
 @mcp.tool()
+def list_pixel_materials(category: Optional[str] = None) -> List[Dict]:
+    """
+    Returns available procedural materials from the Material Library.
+    Optionally filter by category: 'metal', 'wood', 'stone', 'gem_crystal', 'glass', 'fluid', 'fabric', 'organic', 'energy'.
+    """
+    from libresprite_game_mcp.core.material_library import MATERIAL_CATALOG
+    results = []
+    cat_filter = category.lower() if category else None
+    for mat in MATERIAL_CATALOG.values():
+        if cat_filter and mat.category.value != cat_filter:
+            continue
+        results.append(mat.to_dict())
+    return results
+
+
+@mcp.tool()
+def render_material_swatch(
+    material_name: str = "polished_gold",
+    size: int = 32,
+    shape: str = "sphere",  # "sphere" or "bevel_rect"
+    name: Optional[str] = None,
+    output_dir: Optional[str] = None,
+) -> Dict:
+    """
+    Renders a pixel art material sample (3D shader sphere or beveled panel) using the Material Library.
+    Features diffuse shading, specular highlight glints, directional wood grains, stone fissures, or crystal facets.
+    """
+    out_dir = safe_resolve_output_dir(output_dir)
+    params = {
+        "material": material_name,
+        "size": size,
+        "shape": shape,
+        "name": name or f"swatch_{material_name}_{size}",
+    }
+    from libresprite_game_mcp.core.dispatcher import ProductionToolDispatcher
+    dispatcher = ProductionToolDispatcher()
+    return dispatcher.dispatch("render_material", params, out_dir)
+
+
+@mcp.tool()
 def validate_game_asset(
     asset_path: str,
     palette_name: str = "db16",

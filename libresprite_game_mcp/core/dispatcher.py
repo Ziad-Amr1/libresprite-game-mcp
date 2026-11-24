@@ -817,6 +817,51 @@ def _prod_generate_ui(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]
     return result
 
 
+def _prod_render_material(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
+    from libresprite_game_mcp.core.material_library import (
+        MATERIAL_CATALOG,
+        render_material_sphere,
+        shade_bevel_rect,
+        recolor_with_material,
+    )
+
+    material_name = str(params.get("material", "polished_gold"))
+    shape = str(params.get("shape", "sphere")).lower()
+    size = int(params.get("size", 32))
+    name = str(params.get("name", f"mat_{material_name}"))
+
+    mat = MATERIAL_CATALOG.get(material_name.lower().replace(" ", "_"))
+    if not mat:
+        raise ValueError(f"Material '{material_name}' not found. Available: {list(MATERIAL_CATALOG.keys())}")
+
+    if shape == "bevel_rect":
+        w = int(params.get("width", size * 2))
+        h = int(params.get("height", size))
+        raised = bool(params.get("raised", True))
+        img = shade_bevel_rect(mat, width=w, height=h, raised=raised)
+    elif shape == "recolor":
+        src_path = params.get("source_image")
+        if not src_path or not Path(src_path).exists():
+            raise FileNotFoundError(f"Source image '{src_path}' not found for material recoloring.")
+        src_img = Image.open(src_path)
+        img = recolor_with_material(src_img, mat)
+    else:  # sphere
+        img = render_material_sphere(mat, size=size)
+
+    png_path = workspace / f"{name}.png"
+    img.save(png_path)
+
+    return {
+        "material": mat.name,
+        "display_name": mat.display_name,
+        "category": mat.category.value,
+        "project_path": str(png_path),
+        "image_png": str(png_path),
+        "ramp_hex": [f"#{c[0]:02x}{c[1]:02x}{c[2]:02x}" for c in mat.ramp],
+        "roughness": mat.roughness,
+    }
+
+
 def _prod_apply_outline(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
     project_path_str = params.get("project_path") or params.get("input_file")
     if not project_path_str:
@@ -1035,6 +1080,12 @@ class ProductionToolDispatcher(BaseToolDispatcher):
                 description="Generates pixel art UI and HUD components, inventory grids, dialogue boxes, and mockups",
                 output_keys=["project_path", "element_id"],
             ),
+            "render_material": ToolContract(
+                name="render_material",
+                handler=_prod_render_material,
+                description="Renders procedural pixel art materials (spheres, bevels, or recolored sprites)",
+                output_keys=["project_path", "material"],
+            ),
             "apply_outline": ToolContract(
                 name="apply_outline",
                 handler=_prod_apply_outline,
@@ -1095,4 +1146,6 @@ class MockToolDispatcher(BaseToolDispatcher):
             return {"project_path": "mock_spell.aseprite", "spell_id": params.get("spell_id", "spell_fx"), "exported": True}
         elif tool_name == "generate_ui":
             return {"project_path": "mock_ui.aseprite", "element_id": params.get("element_id", "ui_element"), "exported": True}
+        elif tool_name == "render_material":
+            return {"project_path": "mock_mat.png", "material": params.get("material", "gold"), "exported": True}
         return {"status": "ok", "qa_passed": True}
