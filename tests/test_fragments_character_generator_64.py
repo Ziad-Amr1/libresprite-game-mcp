@@ -135,3 +135,65 @@ def test_export_fragments_character_suite_64():
         # Check sheet image dimensions: 32 frames * 64px = 2048px wide, 64px tall
         with Image.open(res["sheet_png"]) as sheet_img:
             assert sheet_img.size == (32 * 64, 64)
+
+
+def test_mira_64_anatomy_bag_and_hand_rest():
+    """
+    Strict pixel verification for Mira 64x64:
+    - Cranium & hair preserved across all frames (never clipped).
+    - Bag and satchels completely removed from all frames and hips.
+    - Zero gold pixels.
+    - Left hand rests calmly at her side, following 1px breathing bob, never reaching for bag.
+    """
+    bag_grays = {
+        (143, 143, 143), (103, 103, 103), (89, 89, 89), (115, 115, 115),
+        (174, 174, 174), (149, 149, 149), (185, 178, 168), (155, 148, 138),
+    }
+    gold_colors = {(225, 180, 55), (162, 114, 66)}
+    skin_colors = {
+        (255, 235, 225, 255), (238, 185, 155, 255), (195, 138, 115, 255), (155, 105, 90, 255)
+    }
+
+    bobs = [0, 1, 1, 0, 0, 1, 0, 0]
+
+    for step in range(8):
+        bob = bobs[step]
+        layers = render_mira_64_layers("idle", step)
+        comp = Image.alpha_composite(layers["Body"], layers["Clothes"])
+
+        # 1. Zero gold pixels anywhere
+        for y in range(64):
+            for x in range(64):
+                px = comp.getpixel((x, y))
+                assert px[:3] not in gold_colors, f"Frame {step}: Found gold pixel at ({x}, {y})!"
+
+        # 2. Zero bag/satchel gray pixels on torso (dy in 44..51)
+        for y in range(44, 52):
+            for x in range(64):
+                px = comp.getpixel((x, y))
+                assert px[:3] not in bag_grays, f"Frame {step}: Found residual bag pixel {px} at ({x}, {y})!"
+
+        # 3. Cranium hair preserved (dy in 32..44)
+        hair_pixels = [
+            (x, y) for y in range(32, 45) for x in range(64)
+            if layers["Clothes"].getpixel((x, y))[3] > 0
+        ]
+        assert len(hair_pixels) >= 30, f"Frame {step}: Head hair clipped! Only {len(hair_pixels)} pixels found."
+
+        # 4. Lowered Hand resting pose (modeled on Walk frame 0 lowered reference):
+        # Left hand must be naturally lowered to hip/thigh level at x in [36, 37], y in [49+bob, 50+bob]
+        expected_hand_y = 49 + bob
+        for hx in (36, 37):
+            # Knuckles and fingers must be skin
+            assert layers["Body"].getpixel((hx, expected_hand_y)) in skin_colors, f"Frame {step}: Lowered hand palm missing at ({hx}, {expected_hand_y})"
+            assert layers["Body"].getpixel((hx, expected_hand_y + 1)) in skin_colors, f"Frame {step}: Lowered hand fingers missing at ({hx}, {expected_hand_y + 1})"
+            # Clothes layer must not occlude the lowered hand
+            assert layers["Clothes"].getpixel((hx, expected_hand_y))[3] == 0
+            assert layers["Clothes"].getpixel((hx, expected_hand_y + 1))[3] == 0
+
+        # Old raised hand position at y in [47+bob, 48+bob] must be draped tunic fabric, not raised skin!
+        old_raised_y = 47 + bob
+        for hx in (35, 36):
+            px_body = layers["Body"].getpixel((hx, old_raised_y))
+            assert px_body not in skin_colors, f"Frame {step}: Hand is still raised at ({hx}, {old_raised_y})!"
+

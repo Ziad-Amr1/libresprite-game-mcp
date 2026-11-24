@@ -184,3 +184,57 @@ def test_generate_reference_atlas(tmp_study_workspace: Path):
     assert atlas.mode == "RGBA"
 
 
+def test_generate_plant_reference_atlas(tmp_study_workspace: Path):
+    """Verifies generation of Master Visual Reference Atlas for TX Plant."""
+    import importlib.util
+    atlas_script = Path(__file__).resolve().parent.parent / "scripts" / "generate_plant_atlas.py"
+    spec = importlib.util.spec_from_file_location("generate_plant_atlas", atlas_script)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    out_file = tmp_study_workspace / "plant_atlas_test.png"
+    atlas = mod.build_plant_reference_atlas(output_path=out_file)
+    assert out_file.exists()
+    assert atlas.size == (760, 890)
+    assert atlas.mode == "RGBA"
+
+
+def test_vegetation_learning_rules():
+    """Verifies that Rules 38-42 (Vegetation & Plant Architecture) are codified and retrievable."""
+    from libresprite_game_mcp.learning.seed_knowledge import get_pixel_art_knowledge_rules
+
+    rules = get_pixel_art_knowledge_rules()
+    assert len(rules) == 42
+
+    rule_map = {r.rule_name: r for r in rules}
+
+    # Rule 38: Dynamic Range Hierarchy
+    r38 = rule_map["Vegetation Dynamic Range Hierarchy & Terrain Separation"]
+    assert r38.recommendations["vegetation_delta_y_min"] == 60
+    assert r38.recommendations["vegetation_delta_y_max"] == 75
+
+    # Rule 39: Leaf Frond Arch Anatomy
+    r39 = rule_map["Leaf Frond Arch Anatomy & Multi-Frond Asymmetry"]
+    assert r39.recommendations["frond_count_range"] == [2, 4]
+    assert r39.recommendations["tip_umber_y"] == 61
+    assert r39.recommendations["spine_highlight_y"] == 126
+
+    # Rule 40: Canopy Pillow Lobe Shading
+    r40 = rule_map["Canopy Pillow Lobe Shading & Crevice Separation"]
+    assert r40.recommendations["canopy_shading_method"] == "interlocking_spherical_lobes"
+    assert r40.recommendations["lobe_crevice_seam_y"] == 78
+
+    # Rule 41: Ash-Bark Mineral Harmony
+    r41 = rule_map["Ash-Bark Mineral Harmony"]
+    assert r41.recommendations["bark_base_y"] == 131
+    assert r41.recommendations["bark_highlight_y"] == 139
+    assert r41.recommendations["stone_palette_alignment"] is True
+
+    # Rule 42: Modular Hedgerow Tiling & Plant Scale Hierarchy
+    r42 = rule_map["Modular Hedgerow Tiling & Plant Scale Hierarchy"]
+    assert r42.recommendations["hedgerow_seam_alignment_px"] == 32
+    assert r42.recommendations["scale_tier_count"] == 4
+
+
+

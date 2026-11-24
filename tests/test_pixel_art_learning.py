@@ -40,10 +40,10 @@ def test_seed_art_bible_knowledge_idempotency(memory_repo):
 
     # First seeding
     seeded_1 = seed_art_bible_knowledge(memory_repo)
-    assert len(seeded_1) == 37
+    assert len(seeded_1) == 42
 
     rules_after_1 = memory_repo.query_knowledge(limit=100)
-    assert len(rules_after_1) == 37
+    assert len(rules_after_1) == 42
 
     # Verify categories present
     categories = {r.category for r in rules_after_1}
@@ -62,10 +62,10 @@ def test_seed_art_bible_knowledge_idempotency(memory_repo):
 
     # Second seeding (must not duplicate)
     seeded_2 = seed_art_bible_knowledge(memory_repo)
-    assert len(seeded_2) == 37
+    assert len(seeded_2) == 42
 
     rules_after_2 = memory_repo.query_knowledge(limit=100)
-    assert len(rules_after_2) == 37
+    assert len(rules_after_2) == 42
 
 
 def test_orchestrator_guidance_includes_art_bible_rules(memory_orchestrator):

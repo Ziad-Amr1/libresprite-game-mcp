@@ -1339,6 +1339,186 @@ def get_pixel_art_knowledge_rules() -> List[KnowledgeRecord]:
                 validation_status="COMMUNITY_CONSENSUS",
             ),
         ),
+
+        # 38. Vegetation Dynamic Range Hierarchy & Terrain Separation
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Vegetation Dynamic Range Hierarchy & Terrain Separation",
+            description=(
+                "Ground props and vegetation elements (ferns, bushes, trees) must maintain a dynamic range envelope "
+                "of Delta-Y ~ 60-75 (Luminance Y ~ 58-135)—significantly wider than flat terrain tiles (Delta-Y <= 22). "
+                "This deliberate contrast expansion produces instant silhouette readability and 3D depth above the "
+                "flat meadow base without relying on digital black outlines."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "vegetation_system"},
+            recommendations={
+                "vegetation_delta_y_min": 60,
+                "vegetation_delta_y_max": 75,
+                "vegetation_base_separation": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Dynamic Range Contrast Hierarchy Between Flora and Terrain",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Vegetation elements have wider contrast range (Delta-Y ~ 65) than terrain (Delta-Y <= 22) for readability.",
+                interpretation="Use Delta-Y ~ 65 (Y=61 to 126) for ground flora and bushes to pop cleanly against Y=105 meadow base.",
+                applicable_asset_categories=["vegetation", "plants", "trees", "bushes", "flora"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Night/stealth environments may compress flora values closer to ground."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 39. Leaf Frond Arch Anatomy & Multi-Frond Asymmetry
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Leaf Frond Arch Anatomy & Multi-Frond Asymmetry",
+            description=(
+                "Ground flora (ferns, tufts, seedlings) are constructed from 2-4 directional arching fronds radiating "
+                "asymmetrically from a compact 2-4px root anchor. Each frond features a 1px warm umber perimeter tip (#563915, Y=61), "
+                "an upper sunward highlight spine (#888930, Y=126), a midtone body (#787b21, Y=111), and an under-leaf shade "
+                "(#685c1b, Y=88). Stray isolated 1px green pixels are forbidden."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "ground_flora"},
+            recommendations={
+                "frond_count_range": [2, 4],
+                "tip_umber_y": 61,
+                "spine_highlight_y": 126,
+                "body_midtone_y": 111,
+                "root_anchor_width_px": [2, 4],
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Ground Fern and Foliage Frond Morphology",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Ground plants consist of 2-4 arching fronds with umber tips, highlight spines, and compact root anchors.",
+                interpretation="Draw multi-frond ground plants with 1px umber tips and highlight spines originating from a single root base.",
+                applicable_asset_categories=["vegetation", "plants", "ground_flora", "ferns"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Broad round-leaf plants (like water lilies) use radial pads instead of arching fronds."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 40. Canopy Pillow Lobe Shading & Crevice Separation
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Canopy Pillow Lobe Shading & Crevice Separation",
+            description=(
+                "Tree canopies and large shrubs must never be rendered with individual high-frequency leaves. "
+                "They are modeled as interlocking 3D spherical lobes ('pillows'). Each lobe receives independent directional "
+                "illumination (top-left highlight crescent Y ~ 120-126, core shadow Y ~ 90-96) separated by 1px recessed "
+                "crevice seams (#595c17 / #654b1a, Y ~ 75-83) to communicate organic mass without visual noise."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "tree_or_bush"},
+            recommendations={
+                "canopy_shading_method": "interlocking_spherical_lobes",
+                "lobe_highlight_y": 122,
+                "lobe_shadow_y": 96,
+                "lobe_crevice_seam_y": 78,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Canopy Pillow Volume and Shrub Cluster Modeling",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Canopies and bushes are shaped into 3D spherical pillows separated by 1px dark crevice seams.",
+                interpretation="Render tree foliage as smooth overlapping lobes with top-left highlight arcs and dark crevice seams.",
+                applicable_asset_categories=["vegetation", "trees", "bushes", "canopies"],
+                applicable_resolutions=["32x32", "64x64", "96x96", "128x128"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Dead/leafless winter trees use bare branch anatomy instead of foliage pillows."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 41. Ash-Bark Mineral Harmony
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Ash-Bark Mineral Harmony",
+            description=(
+                "Deciduous tree trunks, heavy branches, and exposed roots are rendered in desaturated ash-grey bark tones "
+                "(#747065, #888379, #8f8b84; Y=111, 131, 139) that harmonically match the stone cliff and platform palette "
+                "(Y=132). This unites organic wood with terrestrial mineral features, preventing warm saturated brown trunks "
+                "from visually competing with warm earthen path borders."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "tree_trunk"},
+            recommendations={
+                "bark_base_y": 131,
+                "bark_highlight_y": 139,
+                "bark_shadow_y": 111,
+                "stone_palette_alignment": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Cross-Material Harmonization Between Tree Bark and Stone",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Tree trunks use ash-grey wood bark that shares the exact same luminance plane as stone surfaces.",
+                interpretation="Color tree trunks in desaturated ash-grey tones aligned with stone platforms (Y=131-139).",
+                applicable_asset_categories=["vegetation", "trees", "wood", "trunks"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Birch trees use high-key white bark with black lenticels."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 42. Modular Hedgerow Tiling & Plant Scale Hierarchy
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Modular Hedgerow Tiling & Plant Scale Hierarchy",
+            description=(
+                "Shrub borders are engineered as modular horizontal hedgerows with exact 32-pixel seam alignment at column "
+                "boundaries (left terminal cap, seamless repeating bodies, right terminal cap). Ground vegetation is deployed "
+                "across 4 disciplined scale tiers: Tier 1 (Large Ferns ~78px area), Tier 2 (Medium Tri-Leaf ~58px area), "
+                "Tier 3 (Seedling Sprouts ~53px area), and Tier 4 (Micro-Shoots & River Pebbles ~20-36px area) to produce "
+                "believable ecological variety without visual clutter."
+            ),
+            conditions={"task_category": "top_down_rpg", "asset_type": "vegetation_system"},
+            recommendations={
+                "hedgerow_seam_alignment_px": 32,
+                "scale_tier_count": 4,
+                "ground_prop_tiers": ["large_fern", "medium_plant", "seedling_sprout", "micro_shoot_pebble"],
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Modular Shrubbery Tiling and Ecological Scale Tiers",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Hedgerows tile horizontally across 32px seams; ground flora spans 4 disciplined scale tiers.",
+                interpretation="Design horizontal hedge tiles with 32px matching boundaries; distribute ground flora across 4 distinct size tiers.",
+                applicable_asset_categories=["vegetation", "hedges", "shrubs", "ground_flora", "autotiles"],
+                applicable_resolutions=["32x32"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Single standalone potted plants do not require modular seam alignment."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
     ]
 
 
@@ -1347,7 +1527,7 @@ def seed_art_bible_knowledge(
     overwrite: bool = False,
 ) -> List[KnowledgeRecord]:
     """
-    Idempotently seeds the 37 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
+    Idempotently seeds the 42 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
     If a rule with the same rule_name already exists and overwrite is False, it preserves the existing rule.
     Returns the list of seeded/existing KnowledgeRecords.
     """
