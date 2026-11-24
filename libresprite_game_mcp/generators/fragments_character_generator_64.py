@@ -368,7 +368,7 @@ def get_base_adventurer_sheet(action: str) -> Optional[Image.Image]:
     key = "idle"
     if action in ("move", "run", "walk"):
         key = "walk"
-    elif action in ("jump", "shade_jump"):
+    elif action in ("jump", "shade_jump", "fall", "falling"):
         key = "jump"
     elif action in ("shadow_step", "dash"):
         key = "dash"
@@ -407,27 +407,55 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
 
     sheet = get_base_adventurer_sheet(action)
     if sheet is not None:
-        frame_idx = step % 8
-        src_frame = sheet.crop((frame_idx * 48, 0, (frame_idx + 1) * 48, 64))
+        if action in ("fall", "falling"):
+            fall_frame_map = [4, 5, 5, 5, 6, 5]
+            fall_idx = step % 6
+            src_frame_idx = fall_frame_map[fall_idx]
+            src_frame = sheet.crop((src_frame_idx * 48, 0, (src_frame_idx + 1) * 48, 64))
+            frame_idx = src_frame_idx
+        else:
+            frame_idx = step % 8
+            src_frame = sheet.crop((frame_idx * 48, 0, (frame_idx + 1) * 48, 64))
 
         # Look up tracked knot and feet coordinates
         tracked_key = "idle"
         if action in ("move", "run", "walk"):
             tracked_key = "walk"
-        elif action in ("jump", "shade_jump"):
+        elif action in ("jump", "shade_jump", "fall", "falling"):
             tracked_key = "jump"
         elif action in ("shadow_step", "dash"):
             tracked_key = "dash"
 
         coords = TRACKED_MIRA_COORDS.get(tracked_key, TRACKED_MIRA_COORDS["idle"])
-        (knot_x, knot_y), feet_y = coords[frame_idx]
+        (knot_x, knot_y), feet_y = coords[frame_idx if frame_idx < 8 else 0]
 
         ox = 12
         oy = 14
 
         # 1. BODY & CLOTHES LAYERS (from recolored base)
         bobs = [0, 1, 1, 0, 0, 1, 0, 0]
-        bob = bobs[frame_idx]
+        bob = bobs[frame_idx if frame_idx < 8 else 0]
+
+        # Find top_y of character in src_frame
+        top_y = min((y for y in range(64) if any(src_frame.getpixel((x, y))[3] > 0 for x in range(48))), default=18)
+
+        # Dynamic anatomical torso bounds based on vertical translation
+        if action in ("shadow_step", "dash"):
+            torso_y_min = 28
+            torso_y_max = 35
+        else:
+            torso_y_min = top_y + 11
+            torso_y_max = top_y + 17
+
+        bag_grays = {
+            (143, 143, 143, 255),
+            (103, 103, 103, 255),
+            (89, 89, 89, 255),
+            (115, 115, 115, 255),
+            (174, 174, 174, 255),
+            (149, 149, 149, 255),
+            (162, 114, 66, 255),
+        }
 
         for y in range(64):
             for x in range(48):
@@ -435,9 +463,9 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                 if c[3] == 0:
                     continue
 
-                # CRANIUM & HEAD HAIR (y <= 30): 100% PRESERVED
+                # CRANIUM & HEAD HAIR (y < torso_y_min): 100% PRESERVED
                 # Hair, cranium curvature, bangs, face, and eyes must never be cropped
-                if y <= 30:
+                if y < torso_y_min:
                     new_c = ADVENTURER_TO_MIRA_MAP.get(c, c)
                     dx = x + ox
                     dy = y + oy
@@ -448,31 +476,30 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                             c_c.put_pixel(dx, dy, new_c)
                     continue
 
-                # BODY & LEGS (y >= 31):
-                # A. Remove rear pack sticking out behind back at x <= 20
-                if 31 <= y <= 37 and x <= 20:
-                    continue
-                if 31 <= y <= 32 and x == 21 and c == (0, 0, 0, 255):
-                    continue
+                # TORSO (torso_y_min <= y <= torso_y_max):
+                if torso_y_min <= y <= torso_y_max:
+                    # A. Remove rear pack sticking out behind back at x <= 20
+                    if x <= 20:
+                        continue
+                    if x == 21 and c == (0, 0, 0, 255) and action not in ("shadow_step", "dash"):
+                        continue
 
-                # B. Remove hip satchel/bag across ALL frames & both hips:
-                # Remap all bag and buckle colors on torso into clean tunic cloth
-                if 30 <= y <= 37 and (
-                    c in (
-                        (143, 143, 143, 255),
-                        (103, 103, 103, 255),
-                        (89, 89, 89, 255),
-                        (115, 115, 115, 255),
-                        (174, 174, 174, 255),
-                        (149, 149, 149, 255),
-                        (162, 114, 66, 255),
-                    )
-                ):
-                    if x <= 23:
-                        new_c = p["tunic_shadow"]
+                    # B. Remove stray pouch / strap on far hip sticking out at x >= 28
+                    if x >= 28 and c in bag_grays:
+                        continue
+
+                    # C. Remove hip satchel/bag across ALL frames & both hips:
+                    # Remap all bag and buckle colors on torso into clean tunic cloth
+                    if c in bag_grays:
+                        if x <= 23:
+                            new_c = p["tunic_shadow"]
+                        else:
+                            new_c = p["tunic_base"]
                     else:
-                        new_c = p["tunic_base"]
+                        new_c = ADVENTURER_TO_MIRA_MAP.get(c, c)
                 else:
+                    # BELOW TORSO (y > torso_y_max):
+                    # Legitimate pants, boots, and leg wraps are preserved via palette map
                     new_c = ADVENTURER_TO_MIRA_MAP.get(c, c)
 
                 dx = x + ox
@@ -484,10 +511,11 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                         c_c.put_pixel(dx, dy, new_c)
 
         # 2. HAND ANIMATION IN IDLE:
-        # In idle, Mira's left arm hangs naturally down along her side, exactly as in
-        # the walk reference frame (Walk frame 0 lowered position). Her hand is lowered to
-        # hip/thigh level (y = 35..36 + bob, x in [24, 25]), unbent and relaxed, eliminating
-        # any appearance of holding or reaching for the removed hip bag.
+        # In idle, Mira's left arm hangs naturally down along her side in a relaxed
+        # standing posture. Her hand rests calmly at hip/upper thigh level
+        # (rows 36..37 + bob, cols 23..24; in 64x64: Y=50..51+bob, X=35..36),
+        # unbent and relaxed, completely eliminating any appearance of holding
+        # or reaching for the removed hip bag.
         if action == "idle":
             # Clear old raised hand / bent elbow pixels in rows 32..37, x in 22..25
             for clear_y in range(32, 38):
@@ -502,35 +530,41 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                     else:
                         c_c.put_pixel(dx, dy, p["tunic_highlight"])
 
-            # Sleeve & forearm flowing straight down along torso (rows 32..34 + bob)
+            # Arm sleeve hanging straight down along lateral contour (rows 32..35 + bob)
             sleeve_start_y = 32 + bob
             for sy in range(sleeve_start_y, sleeve_start_y + 3):
+                c_c.put_pixel(23 + ox, sy + oy, p["tunic_shadow"])
                 c_c.put_pixel(24 + ox, sy + oy, p["tunic_base"])
-                c_c.put_pixel(25 + ox, sy + oy, p["tunic_highlight"])
 
-            # Sleeve cuff directly above lowered hand (row 34 + bob)
-            cuff_y = 34 + bob
-            c_c.put_pixel(24 + ox, cuff_y + oy, p["tunic_crevice"])
-            c_c.put_pixel(25 + ox, cuff_y + oy, p["tunic_shadow"])
+            # Sleeve cuff directly above lowered hand (row 35 + bob)
+            cuff_y = 35 + bob
+            c_c.put_pixel(23 + ox, cuff_y + oy, p["tunic_crevice"])
+            c_c.put_pixel(24 + ox, cuff_y + oy, p["tunic_shadow"])
 
-            # Lowered resting hand at hip/thigh level (rows 35..36 + bob, cols 24..25)
-            hand_y = 35 + bob
+            # Lowered resting hand at hip/thigh level (rows 36..37 + bob, cols 23..24)
+            hand_y = 36 + bob
             # Knuckles / palm
-            c_b.put_pixel(24 + ox, hand_y + oy, p["skin_shadow"])
-            c_b.put_pixel(25 + ox, hand_y + oy, p["skin_base"])
+            c_b.put_pixel(23 + ox, hand_y + oy, p["skin_shadow"])
+            c_b.put_pixel(24 + ox, hand_y + oy, p["skin_base"])
             # Fingers
+            c_b.put_pixel(23 + ox, hand_y + 1 + oy, p["skin_shadow"])
             c_b.put_pixel(24 + ox, hand_y + 1 + oy, p["skin_shadow"])
-            c_b.put_pixel(25 + ox, hand_y + 1 + oy, p["skin_shadow"])
 
             # Clear clothes layer where lowered hand sits
+            c_c.put_pixel(23 + ox, hand_y + oy, (0, 0, 0, 0))
             c_c.put_pixel(24 + ox, hand_y + oy, (0, 0, 0, 0))
-            c_c.put_pixel(25 + ox, hand_y + oy, (0, 0, 0, 0))
+            c_c.put_pixel(23 + ox, hand_y + 1 + oy, (0, 0, 0, 0))
             c_c.put_pixel(24 + ox, hand_y + 1 + oy, (0, 0, 0, 0))
-            c_c.put_pixel(25 + ox, hand_y + 1 + oy, (0, 0, 0, 0))
+
+            # Smooth draped tunic across front/abdomen at x in (25, 26)
+            c_c.put_pixel(25 + ox, 35 + bob + oy, p["tunic_base"])
+            c_c.put_pixel(26 + ox, 35 + bob + oy, p["tunic_highlight"])
+            c_c.put_pixel(25 + ox, 36 + bob + oy, p["tunic_shadow"])
+            c_c.put_pixel(26 + ox, 36 + bob + oy, p["tunic_base"])
 
         # 3. Clean spine contour along the torso where the rear pack was removed
         dark_outline = (24, 20, 35, 255)
-        for y in range(31 + oy, 38 + oy):
+        for y in range(torso_y_min + oy, torso_y_max + 1 + oy):
             if 0 <= y < 64:
                 for x in range(18 + ox, 23 + ox):
                     if 0 <= x < 64:
@@ -539,17 +573,19 @@ def render_mira_64_layers(action: str, step: int) -> Dict[str, Image.Image]:
                                 c_c.put_pixel(x - 1, y, dark_outline)
                             break
 
-        # 2. GEAR LAYER: Clean unencumbered (no hair ribbon, no gold pixels)
+        # 4. GEAR LAYER: Clean unencumbered (no hair ribbon, no gold pixels)
         # c_g is kept clean and empty for unencumbered prisoner/escapee status
 
-        # 3. SHADOW LAYER: Ground contact shadow (Clean, crisp, no purple tendrils or smoke)
+        # 5. SHADOW LAYER: Ground contact shadow (Clean, crisp, no purple tendrils or smoke)
         foot_x = 24 + ox
         ground_y = 57
         current_feet_y = feet_y + oy
 
-        ground_shadow_color = (18, 12, 24, 220)
-        if current_feet_y >= ground_y - 1:
-            draw_smooth_ellipse(c_s, foot_x, ground_y, 8, 2, ground_shadow_color)
+        if action in ("fall", "falling"):
+            # Small, faint airborne ground contact indicator
+            draw_smooth_ellipse(c_s, foot_x, ground_y, 4, 2, (18, 12, 24, 65))
+        elif current_feet_y >= ground_y - 1:
+            draw_smooth_ellipse(c_s, foot_x, ground_y, 8, 2, (18, 12, 24, 220))
         else:
             air_dist = ground_y - current_feet_y
             shadow_radius = max(3, 8 - air_dist // 3)
@@ -1247,13 +1283,14 @@ def render_hollow_citizen_64_layers(action: str, step: int) -> Dict[str, Image.I
 FRAGMENTS_CHARACTERS_64 = {
     "mira": {
         "name": "Mira",
-        "description": "Protagonist: unencumbered rogue escapee in canonical slate-navy tunic, sleek dark hair, resting idle pose, grounded contact shadow (crafted from The Female Adventurer).",
+        "description": "Protagonist: unencumbered rogue escapee in canonical slate-navy tunic, sleek dark hair, relaxed standing idle posture, 5-state animation set (idle, move, jump, shadow_step, falling) (crafted from The Female Adventurer).",
         "renderer": render_mira_64_layers,
         "animations": {
             "idle": 8,
             "move": 8,
             "jump": 8,
             "shadow_step": 8,
+            "falling": 6,
         },
     },
     "lamp_warden": {

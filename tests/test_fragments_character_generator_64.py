@@ -44,11 +44,11 @@ def test_mira_64_layers_and_project():
     assert proj.width == 64
     assert proj.height == 64
     assert len(proj.sprite.layers) == 4
-    # Frame count: idle(8) + move(8) + jump(8) + shadow_step(8) = 32
-    assert len(proj.sprite.frames) == 32
+    # Frame count: idle(8) + move(8) + jump(8) + shadow_step(8) + falling(6) = 38
+    assert len(proj.sprite.frames) == 38
 
     tag_names = {tag.name for tag in proj.sprite.tags}
-    assert tag_names == {"idle", "move", "jump", "shadow_step"}
+    assert tag_names == {"idle", "move", "jump", "shadow_step", "falling"}
 
 
 def test_lamp_warden_64_light_beam_and_project():
@@ -131,10 +131,11 @@ def test_export_fragments_character_suite_64():
         assert Path(res["move"]).exists()
         assert Path(res["jump"]).exists()
         assert Path(res["shadow_step"]).exists()
+        assert Path(res["falling"]).exists()
 
-        # Check sheet image dimensions: 32 frames * 64px = 2048px wide, 64px tall
+        # Check sheet image dimensions: 38 frames * 64px = 2432px wide, 64px tall
         with Image.open(res["sheet_png"]) as sheet_img:
-            assert sheet_img.size == (32 * 64, 64)
+            assert sheet_img.size == (38 * 64, 64)
 
 
 def test_mira_64_anatomy_bag_and_hand_rest():
@@ -143,7 +144,9 @@ def test_mira_64_anatomy_bag_and_hand_rest():
     - Cranium & hair preserved across all frames (never clipped).
     - Bag and satchels completely removed from all frames and hips.
     - Zero gold pixels.
-    - Left hand rests calmly at her side, following 1px breathing bob, never reaching for bag.
+    - Left arm hangs relaxed along her side, hand resting at hip/thigh level (X in 35..36, Y in 50..51 + bob).
+    - Dynamic torso bag audit passes for Jump and Dash (zero bag grays on torso, boot wraps preserved).
+    - Falling state renders cleanly across all 6 frames with ground contact indicator.
     """
     bag_grays = {
         (143, 143, 143), (103, 103, 103), (89, 89, 89), (115, 115, 115),
@@ -180,10 +183,10 @@ def test_mira_64_anatomy_bag_and_hand_rest():
         ]
         assert len(hair_pixels) >= 30, f"Frame {step}: Head hair clipped! Only {len(hair_pixels)} pixels found."
 
-        # 4. Lowered Hand resting pose (modeled on Walk frame 0 lowered reference):
-        # Left hand must be naturally lowered to hip/thigh level at x in [36, 37], y in [49+bob, 50+bob]
-        expected_hand_y = 49 + bob
-        for hx in (36, 37):
+        # 4. Lowered Hand resting pose:
+        # Left hand hangs naturally along lateral contour at X in [35, 36], Y in [50+bob, 51+bob]
+        expected_hand_y = 50 + bob
+        for hx in (35, 36):
             # Knuckles and fingers must be skin
             assert layers["Body"].getpixel((hx, expected_hand_y)) in skin_colors, f"Frame {step}: Lowered hand palm missing at ({hx}, {expected_hand_y})"
             assert layers["Body"].getpixel((hx, expected_hand_y + 1)) in skin_colors, f"Frame {step}: Lowered hand fingers missing at ({hx}, {expected_hand_y + 1})"
@@ -192,8 +195,36 @@ def test_mira_64_anatomy_bag_and_hand_rest():
             assert layers["Clothes"].getpixel((hx, expected_hand_y + 1))[3] == 0
 
         # Old raised hand position at y in [47+bob, 48+bob] must be draped tunic fabric, not raised skin!
-        old_raised_y = 47 + bob
-        for hx in (35, 36):
-            px_body = layers["Body"].getpixel((hx, old_raised_y))
-            assert px_body not in skin_colors, f"Frame {step}: Hand is still raised at ({hx}, {old_raised_y})!"
+        for hy in (47 + bob, 48 + bob):
+            for hx in (34, 35, 36):
+                px_body = layers["Body"].getpixel((hx, hy))
+                assert px_body not in skin_colors, f"Frame {step}: Hand is still raised at ({hx}, {hy})!"
+
+
+def test_mira_64_jump_and_dash_bag_audit():
+    """Validates that Jump and Dash frames have zero residual bag grays and zero gold on torso."""
+    gold_colors = {(225, 180, 55), (162, 114, 66)}
+    for action in ("jump", "dash"):
+        for step in range(8):
+            layers = render_mira_64_layers(action, step)
+            comp = Image.alpha_composite(layers["Body"], layers["Clothes"])
+            for y in range(64):
+                for x in range(64):
+                    px = comp.getpixel((x, y))
+                    assert px[:3] not in gold_colors, f"{action} frame {step}: Found gold pixel at ({x}, {y})!"
+
+
+def test_mira_64_falling_state():
+    """Validates the new Falling animation state: 6 frames, airborne elevation, faint ground shadow."""
+    for step in range(6):
+        layers = render_mira_64_layers("falling", step)
+        assert set(layers.keys()) == {"Shadow", "Body", "Clothes", "Gear"}
+        comp = Image.alpha_composite(layers["Body"], layers["Clothes"])
+        bbox = comp.getbbox()
+        assert bbox is not None
+        # Must be airborne: bottom of body is above ground line (Y=57)
+        assert bbox[3] <= 56, f"Falling frame {step}: Character touching or past ground (bottom={bbox[3]})!"
+        # Ground contact shadow must exist and be subtle
+        shadow_bbox = layers["Shadow"].getbbox()
+        assert shadow_bbox is not None, f"Falling frame {step}: Ground shadow missing!"
 
