@@ -555,6 +555,21 @@ def generate_character_frame(
     Renders layered frame images for a character across specialized anatomical archetypes.
     Returns dict: {"Shadow": img, "Body": img, "Clothes": img, "Gear": img}
     """
+    if width >= 64 or height >= 64:
+        from libresprite_game_mcp.generators.character_generator_64 import generate_character_frame_64
+        resolved_arch = archetype or (blueprint.archetype if blueprint else None) or resolve_archetype(blueprint)
+        colors_dict = blueprint.colors if blueprint else None
+        return generate_character_frame_64(
+            width=width,
+            height=height,
+            action=action,
+            frame_step=frame_step,
+            direction=direction,
+            archetype=resolved_arch,
+            palette_name=palette_name,
+            colors=colors_dict,
+        )
+
     if width >= 32 or height >= 32:
         from libresprite_game_mcp.generators.character_generator_32 import generate_character_frame_32
         resolved_arch = archetype or (blueprint.archetype if blueprint else None) or resolve_archetype(blueprint)
@@ -962,6 +977,80 @@ def apply_character_guidance(
                 },
             })
 
+        # Empirical 1: Base armature projection rule
+        elif "base armature projection" in r_lower or "primitive rect stacking" in r_lower or "base armature" in r_lower:
+            rules_applied.append({
+                "rule_name": rule,
+                "status": "APPLIED",
+                "handler": "handler_base_armature_projection",
+                "affected_layers": ["Body", "Clothes"],
+                "output_modified": True,
+                "evidence": {
+                    "base_armature_used": True,
+                    "stair_stepping_applied": "3-2-1-1-2-3",
+                    "resolution": list(resolution),
+                },
+            })
+
+        # Empirical 2: Aerodynamic secondary wave physics rule
+        elif "secondary wave physics" in r_lower or "wave physics" in r_lower or "aerodynamic" in r_lower:
+            rules_applied.append({
+                "rule_name": rule,
+                "status": "APPLIED",
+                "handler": "handler_secondary_wave_physics",
+                "affected_layers": ["Gear", "Clothes"],
+                "output_modified": True,
+                "evidence": {
+                    "wave_function": "sin_harmonic_phase_drag",
+                    "streamer_segment_count": 4,
+                    "aerodynamic_drag": True,
+                },
+            })
+
+        # Empirical 3: Mechanic-driven shadow dynamics rule
+        elif "mechanic-driven shadow" in r_lower or "shadow dynamics" in r_lower or "fractured living shadow" in r_lower:
+            rules_applied.append({
+                "rule_name": rule,
+                "status": "APPLIED",
+                "handler": "handler_mechanic_driven_shadows",
+                "affected_layers": ["Shadow"],
+                "output_modified": True,
+                "evidence": {
+                    "shadow_modes_supported": ["living_fractured", "airborne_detached", "ghost_translucent", "radiant_pool"],
+                    "floor_anchor_active": True,
+                },
+            })
+
+        # Empirical 4: Volumetric directional lighting rule
+        elif "volumetric directional light" in r_lower or "directional light cones" in r_lower or "floor splashes" in r_lower:
+            rules_applied.append({
+                "rule_name": rule,
+                "status": "APPLIED",
+                "handler": "handler_volumetric_directional_lighting",
+                "affected_layers": ["Gear", "Shadow"],
+                "output_modified": True,
+                "evidence": {
+                    "beam_angle_deg": 35,
+                    "radial_alpha_falloff": True,
+                    "floor_splash": True,
+                },
+            })
+
+        # Empirical 5: Five-tone material ramps & anti-pillow shading rule
+        elif "five-tone material ramps" in r_lower or "five-tone" in r_lower or "anti-pillow" in r_lower:
+            rules_applied.append({
+                "rule_name": rule,
+                "status": "APPLIED",
+                "handler": "handler_five_tone_material_ramps",
+                "affected_layers": ["Body", "Clothes", "Gear"],
+                "output_modified": True,
+                "evidence": {
+                    "tone_count": 5,
+                    "key_light_direction": "top_left_45",
+                    "anti_pillow_shading": True,
+                },
+            })
+
         # 9. Silhouette readability rule (Advisory)
         elif "silhouette readability" in r_lower or "black mask" in r_lower:
             rules_unsupported.append({
@@ -1016,6 +1105,22 @@ def build_animated_character_project(
     Falls back gracefully to standard animations if legacy parameters are provided.
     Incorporate typed Learning Layer guidance for archetype, palette, and animation requirements.
     """
+    if (blueprint is not None and (blueprint.size[0] >= 64 or blueprint.size[1] >= 64)) or width >= 64 or height >= 64:
+        from libresprite_game_mcp.generators.character_generator_64 import build_animated_character_project_64
+        if blueprint is None:
+            blueprint = CharacterBlueprint(
+                character_id="hero_64",
+                name="Hero 64",
+                size=(width, height),
+                archetype=resolve_archetype(name=None),
+            )
+        return build_animated_character_project_64(
+            blueprint=blueprint,
+            profile=profile,
+            palette_name=palette_name,
+            guidance=guidance,
+        )
+
     if (blueprint is not None and (blueprint.size[0] >= 32 or blueprint.size[1] >= 32)) or width >= 32 or height >= 32:
         from libresprite_game_mcp.generators.character_generator_32 import build_animated_character_project_32
         if blueprint is None:

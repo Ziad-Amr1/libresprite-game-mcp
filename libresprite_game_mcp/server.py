@@ -962,6 +962,27 @@ def render_material_swatch(
 
 
 @mcp.tool()
+def create_top_down_village_prop(
+    asset_type: str = "water_well",
+    name: Optional[str] = None,
+    output_dir: Optional[str] = None,
+) -> Dict:
+    """
+    Generates authentic 32x32 top-down village props, animated entities, or scenery matching reference art standards.
+    Supported types: 'anvil', 'water_well', 'market_cart', 'notice_board', 'autumn_oak', 'berry_bush', 'firepit', 'blacksmith_npc', 'diorama'.
+    Includes decoupled RGBA shadow decal passes (#311512 at ~47% alpha) and integer-grid aligned 32x32 proportions.
+    """
+    out_dir = safe_resolve_output_dir(output_dir)
+    params = {
+        "asset_type": asset_type,
+        "name": name or f"village_{asset_type}",
+    }
+    from libresprite_game_mcp.core.dispatcher import ProductionToolDispatcher
+    dispatcher = ProductionToolDispatcher()
+    return dispatcher.dispatch("generate_top_down_village", params, out_dir)
+
+
+@mcp.tool()
 def validate_game_asset(
     asset_path: str,
     palette_name: str = "db16",

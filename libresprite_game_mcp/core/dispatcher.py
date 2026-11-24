@@ -862,6 +862,208 @@ def _prod_render_material(params: Dict[str, Any], workspace: Path) -> Dict[str, 
     }
 
 
+def _prod_generate_top_down_village(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
+    from libresprite_game_mcp.generators.top_down_generator import (
+        generate_blacksmith_anvil,
+        generate_water_well,
+        generate_market_cart,
+        generate_notice_board,
+        build_animated_stone_firepit,
+        generate_autumn_golden_oak,
+        generate_berry_bush,
+        build_animated_blacksmith_npc,
+        generate_village_expansion_diorama,
+    )
+
+    asset_type = str(params.get("asset_type", "water_well")).lower()
+    name = str(params.get("name", f"village_{asset_type}"))
+
+    if asset_type in ("anvil", "blacksmith_anvil"):
+        prop, shadow = generate_blacksmith_anvil(size=32)
+        prop_path = workspace / f"{name}_prop.png"
+        shadow_path = workspace / f"{name}_shadow.png"
+        composite_path = workspace / f"{name}.png"
+        prop.save(prop_path)
+        shadow.save(shadow_path)
+        comp = shadow.copy()
+        comp.alpha_composite(prop)
+        comp.save(composite_path)
+        return {
+            "project_path": str(composite_path),
+            "prop_path": str(prop_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "width": 32,
+            "height": 32,
+        }
+
+    elif asset_type in ("water_well", "well"):
+        prop, shadow = generate_water_well(64, 64)
+        prop_path = workspace / f"{name}_prop.png"
+        shadow_path = workspace / f"{name}_shadow.png"
+        composite_path = workspace / f"{name}.png"
+        prop.save(prop_path)
+        shadow.save(shadow_path)
+        comp = shadow.copy()
+        comp.alpha_composite(prop)
+        comp.save(composite_path)
+        return {
+            "project_path": str(composite_path),
+            "prop_path": str(prop_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "width": 64,
+            "height": 64,
+        }
+
+    elif asset_type in ("market_cart", "cart"):
+        prop, shadow = generate_market_cart(64, 64)
+        prop_path = workspace / f"{name}_prop.png"
+        shadow_path = workspace / f"{name}_shadow.png"
+        composite_path = workspace / f"{name}.png"
+        prop.save(prop_path)
+        shadow.save(shadow_path)
+        comp = shadow.copy()
+        comp.alpha_composite(prop)
+        comp.save(composite_path)
+        return {
+            "project_path": str(composite_path),
+            "prop_path": str(prop_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "width": 64,
+            "height": 64,
+        }
+
+    elif asset_type in ("notice_board", "board"):
+        prop, shadow = generate_notice_board(32)
+        prop_path = workspace / f"{name}_prop.png"
+        shadow_path = workspace / f"{name}_shadow.png"
+        composite_path = workspace / f"{name}.png"
+        prop.save(prop_path)
+        shadow.save(shadow_path)
+        comp = shadow.copy()
+        comp.alpha_composite(prop)
+        comp.save(composite_path)
+        return {
+            "project_path": str(composite_path),
+            "prop_path": str(prop_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "width": 32,
+            "height": 32,
+        }
+
+    elif asset_type in ("autumn_oak", "golden_oak", "autumn_golden_oak"):
+        prop, shadow = generate_autumn_golden_oak(64, 64)
+        prop_path = workspace / f"{name}_prop.png"
+        shadow_path = workspace / f"{name}_shadow.png"
+        composite_path = workspace / f"{name}.png"
+        prop.save(prop_path)
+        shadow.save(shadow_path)
+        comp = shadow.copy()
+        comp.alpha_composite(prop)
+        comp.save(composite_path)
+        return {
+            "project_path": str(composite_path),
+            "prop_path": str(prop_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "width": 64,
+            "height": 64,
+        }
+
+    elif asset_type in ("berry_bush", "bush"):
+        prop, shadow = generate_berry_bush(32)
+        prop_path = workspace / f"{name}_prop.png"
+        shadow_path = workspace / f"{name}_shadow.png"
+        composite_path = workspace / f"{name}.png"
+        prop.save(prop_path)
+        shadow.save(shadow_path)
+        comp = shadow.copy()
+        comp.alpha_composite(prop)
+        comp.save(composite_path)
+        return {
+            "project_path": str(composite_path),
+            "prop_path": str(prop_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "width": 32,
+            "height": 32,
+        }
+
+    elif asset_type in ("firepit", "stone_firepit"):
+        project, frames, shadow = build_animated_stone_firepit(32)
+        ase_path = workspace / f"{name}.aseprite"
+        gif_path = workspace / f"{name}.gif"
+        shadow_path = workspace / f"{name}_shadow.png"
+        project.save(ase_path)
+        shadow.save(shadow_path)
+        frames[0].save(
+            gif_path,
+            save_all=True,
+            append_images=frames[1:],
+            duration=120,
+            loop=0,
+            disposal=2,
+        )
+        return {
+            "project_path": str(ase_path),
+            "gif_path": str(gif_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "frames": len(frames),
+            "width": 32,
+            "height": 32,
+        }
+
+    elif asset_type in ("blacksmith_npc", "blacksmith", "npc"):
+        project, frames, shadow = build_animated_blacksmith_npc(32)
+        ase_path = workspace / f"{name}.aseprite"
+        gif_path = workspace / f"{name}.gif"
+        shadow_path = workspace / f"{name}_shadow.png"
+        project.save(ase_path)
+        shadow.save(shadow_path)
+        frames[0].save(
+            gif_path,
+            save_all=True,
+            append_images=frames[1:],
+            duration=150,
+            loop=0,
+            disposal=2,
+        )
+        return {
+            "project_path": str(ase_path),
+            "gif_path": str(gif_path),
+            "shadow_path": str(shadow_path),
+            "asset_type": asset_type,
+            "frames": len(frames),
+            "width": 32,
+            "height": 32,
+        }
+
+    elif asset_type in ("diorama", "village_scene", "scene"):
+        diorama_data = generate_village_expansion_diorama(384, 256)
+        comp_path = workspace / f"{name}_composite.png"
+        ase_path = workspace / f"{name}.aseprite"
+        diorama_data["composite"].save(comp_path)
+        diorama_data["project"].save(ase_path)
+        return {
+            "project_path": str(ase_path),
+            "composite_path": str(comp_path),
+            "asset_type": asset_type,
+            "width": 384,
+            "height": 256,
+        }
+
+    else:
+        raise ValueError(
+            f"Unsupported village asset_type: '{asset_type}'. "
+            "Supported: 'anvil', 'water_well', 'market_cart', 'notice_board', "
+            "'autumn_oak', 'berry_bush', 'firepit', 'blacksmith_npc', 'diorama'."
+        )
+
+
 def _prod_apply_outline(params: Dict[str, Any], workspace: Path) -> Dict[str, Any]:
     project_path_str = params.get("project_path") or params.get("input_file")
     if not project_path_str:
@@ -1086,6 +1288,12 @@ class ProductionToolDispatcher(BaseToolDispatcher):
                 description="Renders procedural pixel art materials (spheres, bevels, or recolored sprites)",
                 output_keys=["project_path", "material"],
             ),
+            "generate_top_down_village": ToolContract(
+                name="generate_top_down_village",
+                handler=_prod_generate_top_down_village,
+                description="Generates 32x32 top-down village props, trees, and NPCs with decoupled shadow decals",
+                output_keys=["project_path", "asset_type"],
+            ),
             "apply_outline": ToolContract(
                 name="apply_outline",
                 handler=_prod_apply_outline,
@@ -1148,4 +1356,6 @@ class MockToolDispatcher(BaseToolDispatcher):
             return {"project_path": "mock_ui.aseprite", "element_id": params.get("element_id", "ui_element"), "exported": True}
         elif tool_name == "render_material":
             return {"project_path": "mock_mat.png", "material": params.get("material", "gold"), "exported": True}
+        elif tool_name == "generate_top_down_village":
+            return {"project_path": "mock_prop.png", "asset_type": params.get("asset_type", "water_well"), "exported": True}
         return {"status": "ok", "qa_passed": True}

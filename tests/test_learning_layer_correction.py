@@ -60,7 +60,7 @@ def test_four_knowledge_types_distinguishable(memory_orchestrator):
 
     # 1. External reference records (seeded)
     refs = repo.query_knowledge(knowledge_type=KnowledgeType.EXTERNAL_REFERENCE)
-    assert len(refs) == 25
+    assert len(refs) == 30
     for r in refs:
         assert r.knowledge_type == KnowledgeType.EXTERNAL_REFERENCE
         assert r.confidence_score is None  # No pseudo-probability
@@ -109,7 +109,7 @@ def test_external_reference_provenance_preservation(memory_orchestrator):
     applicable categories, resolutions, styles, limitations, and validation status.
     """
     refs = memory_orchestrator.learning_repo.query_knowledge(knowledge_type=KnowledgeType.EXTERNAL_REFERENCE)
-    assert len(refs) == 25
+    assert len(refs) == 30
 
     authors_found = {r.provenance.author for r in refs if r.provenance}
     assert "Sandro Maglione" in authors_found
@@ -119,6 +119,7 @@ def test_external_reference_provenance_preservation(memory_orchestrator):
     assert "Brandon James Greer" in authors_found
     assert "Derek Yu" in authors_found
     assert "Raymond Schlitter (Slynyrd)" in authors_found
+    assert "Cainos Top-Down Adventure Reference" in authors_found
 
     for r in refs:
         prov = r.provenance
@@ -126,7 +127,7 @@ def test_external_reference_provenance_preservation(memory_orchestrator):
         assert len(prov.source_title) > 5
         assert len(prov.author) > 2
         assert prov.source_url.startswith("http")
-        assert prov.access_date == "2026-11-24"
+        assert prov.access_date in ("2026-11-24", "2026-11-25")
         assert len(prov.extracted_principle) > 10
         assert len(prov.interpretation) > 10
         assert len(prov.applicable_asset_categories) >= 1

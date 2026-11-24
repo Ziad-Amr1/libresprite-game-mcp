@@ -211,6 +211,10 @@ class KnowledgeRetriever:
                             continue
                     elif expected_res != actual_res_str and expected_res != list(resolution):
                         continue
+                if "applicable_resolutions" in conds:
+                    allowed_res = [r.lower().strip() for r in conds["applicable_resolutions"]]
+                    if "all" not in allowed_res and actual_res_str not in allowed_res:
+                        continue
                 if prov and prov.applicable_resolutions:
                     allowed_res = [r.lower().strip() for r in prov.applicable_resolutions]
                     if "all" not in allowed_res and actual_res_str not in allowed_res:

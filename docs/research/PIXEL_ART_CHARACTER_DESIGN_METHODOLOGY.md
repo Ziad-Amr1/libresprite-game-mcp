@@ -385,6 +385,46 @@ Guidance is not passive documentation. When an art creation task is initiated, t
 1. Queries matching universal references and project-specific empirical rules via `get_knowledge_guidance(...)`.
 2. Packages them into a typed `CharacterGenerationGuidance` data contract.
 3. Injects guidance into the workflow execution context without overriding user-specified parameters.
-4. The Tool Dispatcher routes parameters and guidance down to `build_animated_character_project` ($16\times16$) or `build_animated_character_project_32` ($32\times32$).
-5. The generated asset records `guidance_applied` in its execution summary and telemetry.
+4. The Tool Dispatcher routes parameters and guidance down to `build_animated_character_project` ($16\times16$), `build_animated_character_project_32` ($32\times32$), or `build_animated_character_project_64` ($64\times64$).
+5. The generated asset records `guidance_applied`, `guidance_rules_consumed`, and `guidance_telemetry` in its execution summary.
+
+---
+
+## PART IV — SPRINT 0.9 BREAKTHROUGH: NATIVE 64×64 CHARACTER GENERATION & EMPIRICAL LEARNING
+
+Following human artist feedback approving the 64×64 character redesign for *Fragments* (`01-backstory.md`), five critical empirical breakthroughs were codified, integrated into the Learning Layer (`learning.db`), and wired into the core character generator:
+
+### 1. Base Armature Projection vs. Primitive Rect Stacking
+- **Problem:** Procedural box-stacking (`draw_rect`) for head, torso, and limbs produces stiff, cardboard-like sprites with awkward silhouettes and unnatural locomotion.
+- **Solution:** Articulated base armature projection tracking skeletal joint coordinates, remapping high-density 5-tone palettes, and applying organic curved stair-stepping ($3\text{-}2\text{-}1\text{-}1\text{-}2\text{-}3$) to preserve natural anatomical volume and fluid movement.
+
+### 2. Aerodynamic Secondary Wave Physics for Flexible Gear
+- **Problem:** Oscillating accessories (plumes, ribbons, cowls, cape tails) with simple 1px bobs feels rigid and robotic.
+- **Solution:** Continuous harmonic wave equations ($\sin/\cos$ phase lag) driven by character motion states:
+  - `idle`: Gentle resting wave ($A=2\text{px}$).
+  - `move` / `run`: Aerodynamic wind-drag horizontal streamline ($A=2.5\text{px}$, tapering backward).
+  - `jump`: Dynamic inertia compensation (drags down during ascent launch $\to$ floats weightlessly at apex $\to$ billows above head on descent).
+  - `shadow_step` / `dash`: High-velocity horizontal streamer whip.
+
+### 3. Mechanic-Driven Shadow Dynamics
+- **Problem:** Static black ground ellipses communicate nothing about gameplay mechanics or character status.
+- **Solution:** Semantic shadow rendering modes:
+  - **Living / Fractured Shadows:** Undulating obsidian core with curling violet tendrils and rising smoke particles.
+  - **Airborne Jump Detachment:** Shadow remains anchored on the ground plane while tendrils stretch upward toward jumping feet.
+  - **Ghost Shadows:** Translucent thinned alpha ($\alpha \approx 65\text{--}70$) for spiritually hollow/drained entities.
+  - **Radiant Pools:** Zero dark shadow; replaced with golden/cyan ambient floor illumination for celestial/monarch entities.
+
+### 4. Volumetric Directional Light Cones & Floor Splashes
+- Active equipment light sources (lanterns, torches, projector staffs) project a directional volumetric cone ($35^\circ$) with radial alpha falloff and an elliptical ground pool splash, grounding the character in the environment.
+
+### 5. Five-Tone Material Ramps & Anti-Pillow Shading
+- Materials at $32\times32$ and $64\times64$ utilize a 5-tone value distribution: Specular Glint (10%), Base Local Value (50%), Mid-Shadow (25%), Deep Ambient Crevice (10%), and Selective Outlining (5%), strictly keyed to a top-left $45^\circ$ light source.
+
+### Ingested Empirical Knowledge Rules in `learning.db`
+1. `emp_rule_base_armature_projection` (Confidence: 0.88, Category: `SILHOUETTE`)
+2. `emp_rule_secondary_wave_physics` (Confidence: 0.92, Category: `ANIMATION_TIMING`)
+3. `emp_rule_mechanic_driven_shadows` (Confidence: 0.90, Category: `LIGHTING`)
+4. `emp_rule_volumetric_directional_lighting` (Confidence: 0.86, Category: `LIGHTING`)
+5. `emp_rule_five_tone_directional_ramps` (Confidence: 0.89, Category: `PALETTE`)
+
 

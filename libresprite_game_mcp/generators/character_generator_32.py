@@ -7,6 +7,7 @@ silhouettes, equipment, and unique motion profiles for 'idle' and 'move' animati
 
 from __future__ import annotations
 
+import math
 from typing import Dict, List, Optional, Tuple, Any
 from PIL import Image
 
@@ -64,22 +65,23 @@ def render_knight_32_layers(
     leg_r = 0
 
     if action == "idle":
-        # 6-frame disciplined martial breathing
+        # 6-frame disciplined martial breathing with aerodynamic wave phase lag
+        phase = (step % 6) * (2 * math.pi / 6)
         if step in (1, 2):
             bob_y = -1
-            plume_wave = 1
         elif step in (4, 5):
             bob_y = 0
-            plume_wave = -1
+        plume_wave = int(round(math.sin(phase) * 1.2))
     elif action in ("move", "walk"):
-        # 8-frame balanced martial march
+        # 8-frame balanced martial march with continuous harmonic wave plume drag
         march_bobs = [0, -1, 1, 0, 0, -1, 1, 0]
         leg_l_offsets = [-2, -3, 0, 2, 3, 1, -1, -2]
         leg_r_offsets = [2, 3, 1, -1, -2, -3, 0, 2]
         bob_y = march_bobs[step % 8]
         leg_l = leg_l_offsets[step % 8]
         leg_r = leg_r_offsets[step % 8]
-        plume_wave = 1 if step % 2 == 0 else -1
+        phase = (step % 8) * (2 * math.pi / 8)
+        plume_wave = int(round(math.sin(phase) * 1.5))
         sword_y = 1 if step % 2 == 1 else 0
     elif action == "attack":
         if step == 0:

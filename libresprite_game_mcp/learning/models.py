@@ -61,6 +61,7 @@ class KnowledgeCategory(str, Enum):
     VFX_SPELLS = "vfx_spells"
     BACKGROUNDS = "backgrounds"
     UI = "ui"
+    TOP_DOWN_RPG = "top_down_rpg"
     GENERAL = "general"
 
 

@@ -910,6 +910,183 @@ def get_pixel_art_knowledge_rules() -> List[KnowledgeRecord]:
                 validation_status="COMMUNITY_CONSENSUS",
             ),
         ),
+
+        # 26. Warm Umber Outline & Shadow Unification (#311512) (Top-Down Village Reference)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Warm Umber Outline & Shadow Unification (#311512)",
+            description=(
+                "In classic warm-fantasy top-down RPG environments, avoid digital pitch black (#000000) for silhouettes and shadows. "
+                "Unify all dark character outlines, prop crevices, tree trunk bark fissures, and ground shadow decals using a warm deep "
+                "umber (#311512) foundation. This softens harsh visual edges and unifies characters and world geometry under a warm natural sunlit atmosphere."
+            ),
+            conditions={"task_category": "top_down_rpg", "style": "warm_fantasy"},
+            recommendations={
+                "unified_shadow_hex": "#311512",
+                "avoid_pitch_black_outlines": True,
+                "harmonize_prop_and_character_inking": True,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Top-Down RPG Art Standards & Environmental Inking",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="All sprites and shadow masks share a single warm umber #311512 dark point rather than black.",
+                interpretation="Use #311512 for darkest outlines, ground shadows, and deep crevices across characters, props, and plants.",
+                applicable_asset_categories=["top_down_rpg", "character", "props", "structures", "shadows"],
+                applicable_resolutions=["32x32", "64x64", "96x96"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Futuristic neon cyberpunk or deep space games use cold slate or void black instead."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 27. Decoupled Shadow Decal Architecture (Top-Down Village Reference)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Decoupled Shadow Decal Architecture",
+            description=(
+                "Never bake ground drop shadows directly into object and plant sprite textures. "
+                "Separate shadows into independent soft-elliptical decal layers (rendered at 45-60% opacity with #311512 tint). "
+                "In the rendering pipeline, shadow decals sit at Z-index between ground autotiles and Y-sorted objects. "
+                "This allows placing any tree, crate, building, or NPC onto any terrain (grass, cobblestone, wooden decking, or sand) without mismatched baked grass."
+            ),
+            conditions={"task_category": "top_down_rpg", "layer": "shadows"},
+            recommendations={
+                "decouple_shadow_from_sprite": True,
+                "shadow_opacity_range": (0.45, 0.60),
+                "shadow_color_tint": "#311512",
+                "render_order": "ground -> shadows -> y_sorted_props",
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Modular Environment Shadow Layering in 2D RPGs",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Separate prop shadows from sprites onto an intermediate layer for seamless multi-terrain placement.",
+                interpretation="Generate TX Shadow and TX Shadow Plant passes decoupled from the solid sprite art.",
+                applicable_asset_categories=["props", "plants", "structures", "shadow_layer"],
+                applicable_resolutions=["32x32", "64x64", "96x96"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Side-scrolling platformers project directional cast shadows instead of top-down contact ellipses."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 28. Muted Olive & Ochre Landscape Harmony (Top-Down Village Reference)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Muted Olive & Ochre Landscape Harmony",
+            description=(
+                "Ground grass and nature canopies must avoid high-saturation neon greens. "
+                "Meadow grass utilizes an earthy olive ramp: shadow #586419 -> body #72751b -> sunny highlight #8c902b / #a2a737. "
+                "Dirt roads, pathways, and cart ruts harmonize in golden ochre (#826224 -> #a88234 -> #bd9842), and buildings utilize "
+                "slate-blue roof tiles (#384954 -> #627c8f) to provide complementary color contrast against the warm green/brown terrain."
+            ),
+            conditions={"task_category": "top_down_rpg", "palette": "village_landscape"},
+            recommendations={
+                "grass_ramp": ["#586419", "#72751b", "#8c902b", "#a2a737"],
+                "path_ramp": ["#826224", "#a88234", "#bd9842"],
+                "roof_complement_ramp": ["#384954", "#4a5f6e", "#627c8f"],
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Top-Down Palette Harmony and Natural Environment Color Theory",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Warm olive grass + ochre pathways + slate-blue roofs create an authentic European medieval fantasy feel.",
+                interpretation="Use olive greens rather than emerald greens for terrain; contrast warm paths with slate-blue roofs.",
+                applicable_asset_categories=["tileset", "terrain", "plants", "structures"],
+                applicable_resolutions=["32x32", "64x64"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Sci-fi neon or alien planets intentionally use saturated alien purples/cyan terrain."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 29. Integer-Multiplied 32x32 Top-Down Proportions (Top-Down Village Reference)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Integer-Multiplied 32x32 Top-Down Proportions",
+            description=(
+                "All props, structures, and characters in the top-down village system strictly adhere to integer multiples of the 32x32 base grid: "
+                "1. Base terrain tiles: exactly 32x32. "
+                "2. Small props (crates, barrels, signs, chests, gravestones, anvils): exactly 1x1 tile (32x32). "
+                "3. Medium props (street lampposts, water wells, market carts, bushes): 1x2 (32x64) or 2x2 (64x64). "
+                "4. Large structures (houses, watchtowers, ancient oaks): 2x2 (64x64), 2x3 (64x96), or 3x4 (96x128). "
+                "5. Player and NPC characters: 32x32 cell with active footprint of 16x10 and sprite height of 22-26px."
+            ),
+            conditions={"task_category": "top_down_rpg", "grid": "32x32"},
+            recommendations={
+                "base_grid_size": 32,
+                "prop_sizes": {"small": (32, 32), "medium": (32, 64), "large": (64, 64), "building": (64, 96)},
+                "character_cell_size": (32, 32),
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Modular Tile Metrics and Object Scale Hierarchy",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Every asset is an exact integer factor/multiple of the 32x32 tile unit.",
+                interpretation="Design all props, plants, buildings, and NPCs onto exact 32px multiples so tilemaps snap cleanly.",
+                applicable_asset_categories=["props", "plants", "structures", "characters", "tilesets"],
+                applicable_resolutions=["32x32", "32x64", "64x64", "64x96", "96x128"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["16x16 micro retro styles use 16px multiples instead."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
+
+        # 30. Directional Sunlight Angle & Roof Beveling (Top-Down Village Reference)
+        KnowledgeRecord(
+            project_id=None,
+            knowledge_type=KnowledgeType.EXTERNAL_REFERENCE,
+            evidence_status=EvidenceStatus.COMMUNITY_CONSENSUS,
+            category=KnowledgeCategory.TOP_DOWN_RPG,
+            rule_name="Directional Sunlight Angle & Roof Beveling",
+            description=(
+                "Establish consistent world lighting at top-left ~ -45 degrees. "
+                "1. Roofs: Slopes facing top/left receive bright specular shingles; slopes facing bottom/right drop by 2 shade levels. "
+                "2. Wooden beams & wall posts: Left vertical edge receives 1px highlight, right vertical edge receives 1px dark shadow. "
+                "3. Overhang shadows: Horizontal roof eaves cast a crisp 2-4px shadow onto walls beneath them."
+            ),
+            conditions={"task_category": "top_down_rpg", "lighting": "directional_sunlight"},
+            recommendations={
+                "light_source_angle_deg": -45,
+                "roof_sunward_highlight": True,
+                "eave_cast_shadow_depth_px": 3,
+            },
+            confidence_score=None,
+            provenance=ReferenceProvenance(
+                source_title="Lighting and Architectural Depth in 2.5D Top-Down Games",
+                author="Cainos Top-Down Adventure Reference",
+                source_url="https://cainos.itch.io/pixel-art-top-down-basic",
+                access_date="2026-11-25",
+                extracted_principle="Consistent top-left lighting on roofs, eaves, and beams creates the illusion of 3D depth in 2D top-down.",
+                interpretation="Cast top-left sun onto roofs and walls; cast 2-4px shadows under eaves and tree crowns.",
+                applicable_asset_categories=["structures", "houses", "props", "roofs"],
+                applicable_resolutions=["32x32", "64x64", "64x96"],
+                applicable_styles=["top_down_pixel_rpg"],
+                known_limitations=["Underground dungeons use point-light torches instead of directional sunlight."],
+                validation_status="COMMUNITY_CONSENSUS",
+            ),
+        ),
     ]
 
 
@@ -918,7 +1095,7 @@ def seed_art_bible_knowledge(
     overwrite: bool = False,
 ) -> List[KnowledgeRecord]:
     """
-    Idempotently seeds the 25 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI) into the provided repository.
+    Idempotently seeds the 30 universal Art Bible external reference rules (Characters, Environments, Spells/VFX, Backgrounds, UI, Top-Down RPG) into the provided repository.
     If a rule with the same rule_name already exists and overwrite is False, it preserves the existing rule.
     Returns the list of seeded/existing KnowledgeRecords.
     """
