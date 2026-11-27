@@ -57,6 +57,11 @@ from libresprite_game_mcp.generators.organic_vegetation_engine import (
     generate_wall_crevice_flora,
     generate_stone_wall_section,
 )
+from libresprite_game_mcp.generators.top_down_object_engine import (
+    generate_modular_canopy_tree,
+    generate_blocked_rock_medium,
+    generate_blocked_rock_small,
+)
 
 # Canonical Art Bible Umber Shadow Color
 SHADOW_DECAL_COLOR = (49, 21, 18, 115)     # #311512 at 45% alpha
@@ -82,6 +87,15 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
 
     col_data = generate_columnar_tree()
     col_tree, col_shadow = col_data["sprite"], col_data["shadow"]
+
+    mod_tree_data = generate_modular_canopy_tree()
+    mod_tree_sp, mod_tree_sh = mod_tree_data["sprite"], mod_tree_data["shadow"]
+
+    rock_m_data = generate_blocked_rock_medium()
+    rock_m_sp, rock_m_sh = rock_m_data["sprite"], rock_m_data["shadow"]
+
+    rock_s_data = generate_blocked_rock_small()
+    rock_s_sp, rock_s_sh = rock_s_data["sprite"], rock_s_data["shadow"]
 
     dense_bush = generate_dense_low_bush()
     multi_shrub = generate_multi_stem_shrub()
@@ -224,7 +238,17 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
     # Planted in lower meadow at (x=290, y=148); trunk base at (x=314, y=240).
     shadow_layer.alpha_composite(col_shadow, (290, 148))
 
-    # 5. Bush Contact Shadows: Subtle elliptical decals under bush footprints (in grass only!)
+    # 5. Modular Canopy Trees Background Forest Shadows (Upper-right perimeter behind wall):
+    shadow_layer.alpha_composite(mod_tree_sh, (248, -16))
+    shadow_layer.alpha_composite(mod_tree_sh, (296, -16))
+    shadow_layer.alpha_composite(mod_tree_sh, (344, -16))
+
+    # 6. Blocked Rock Shadow Decals (Footprint-contained):
+    shadow_layer.alpha_composite(rock_m_sh, (272, 120))  # Lower cliff footing boulder
+    shadow_layer.alpha_composite(rock_s_sh, (120, 74))   # Upper terrace verge pebble
+    shadow_layer.alpha_composite(rock_s_sh, (114, 214))  # Lower roadside pebble
+
+    # 7. Bush Contact Shadows: Subtle elliptical decals under bush footprints (in grass only!)
     bush_shadows = [
         (66, 134, 106, 144),    # Cliff base west
         (236, 134, 276, 144),   # Cliff base east
@@ -248,6 +272,12 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
     # Objects with larger Y (closer to camera) naturally occlude objects behind them!
     elevated_objects: List[Tuple[Image.Image, Tuple[int, int], int]] = []
 
+    # 0. MODULAR CANOPY FOREST TREES (Upper-right perimeter, y=-16, height=64, base_y=42)
+    # Sits behind the stone wall (wall base_y=84), establishing a dense background forest!
+    elevated_objects.append((mod_tree_sp, (248, -16), 42))
+    elevated_objects.append((mod_tree_sp, (296, -16), 42))
+    elevated_objects.append((mod_tree_sp, (344, -16), 42))
+
     # 1. UPPER TERRACE WALL SECTIONS (y=20, height=64, base_y=84)
     # 4 free-standing vertical wall sections along north-east border
     for wx in range(240, 368, 32):
@@ -258,11 +288,9 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
     elevated_objects.append((crack_flora, (332, 52), 68))
     elevated_objects.append((crack_flora, (196, 118), 126))  # Stairway footing seam
 
-    # 3. ANCIENT SACRED OAK TREE:
+    # 3. ANCIENT SACRED OAK TREE (LANDMARK HERO TREE):
     # Planted in deep grass soil on Upper Terrace at (x=16, y=-26).
     # Height = 128px; trunk base is at y = -26 + 120 = 94.
-    # Base_y = 94 places its buttress roots firmly on the upper terrace (y=92..96),
-    # comfortably north of the cliff line!
     elevated_objects.append((oak_tree, (16, -26), 94))
 
     # 4. UPPER TERRACE GARDEN HERBS & GROUND FLORA (in tilled soil, y=24..48, base_y=36..60)
@@ -272,7 +300,12 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
     elevated_objects.append((new_plant, (156, 40), 52))
     elevated_objects.append((new_plant, (186, 40), 52))
 
-    # 5. UPPER TERRACE CLIFF VERGE SHRUB (x=120, y=60, base_y=90)
+    # 5. BLOCKED ROCKS & PEBBLES (Slynyrd Blocking Technique):
+    elevated_objects.append((rock_s_sp, (120, 74), 86))    # Upper terrace verge pebble
+    elevated_objects.append((rock_m_sp, (272, 120), 146))  # Lower cliff footing boulder (32x32)
+    elevated_objects.append((rock_s_sp, (114, 214), 226))  # Lower roadside pebble (16x16)
+
+    # 6. UPPER TERRACE CLIFF VERGE SHRUB (x=120, y=60, base_y=90)
     elevated_objects.append((multi_shrub, (120, 60), 90))
 
     # 6. MODULAR HEDGEROW BORDER on upper terrace (x=136, y=52, base_y=92)
