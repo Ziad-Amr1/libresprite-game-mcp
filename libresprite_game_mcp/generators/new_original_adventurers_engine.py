@@ -243,18 +243,18 @@ def build_new_black_male() -> Tuple[Image.Image, Image.Image, Image.Image]:
         30: {20: "BLACK", 21: "H_SHADOW", 22: "SKIN_BLUSH", 23: "SKIN_BASE", 24: "SKIN_BASE", 25: "SKIN_BASE", 26: "SKIN_BASE", 27: "SKIN_BLUSH", 28: "H_SHADOW", 29: "BLACK"},
         # y=31: Sculpted chin and high duelist collar
         31: {20: "BLACK", 21: "H_DEEP", 22: "D_MID", 23: "SKIN_SHADOW", 24: "SKIN_BASE", 25: "SKIN_SHADOW", 26: "D_MID", 27: "D_SHADOW", 28: "H_DEEP", 29: "BLACK"},
-        # y=32: Left Steel Pauldron & Asymmetrical Duelist Doublet
-        32: {19: "BLACK", 20: "STEEL_HI", 21: "STEEL_MID", 22: "D_MID", 23: "DEEP_OCC", 24: "D_HI", 25: "D_HI", 26: "D_MID", 27: "D_SHADOW", 28: "D_SHADOW", 29: "BLACK"},
-        # y=33: Steel pauldron rim & bronze chest buckle
-        33: {19: "BLACK", 20: "STEEL_MID", 21: "STEEL_LOW", 22: "D_HI", 23: "BRONZE_HI", 24: "BRONZE_MID", 25: "D_HI", 26: "D_MID", 27: "D_SHADOW", 28: "D_MID", 29: "BLACK"},
-        # y=34: Leather sleeve & chest diagonal harness
-        34: {19: "BLACK", 20: "STEEL_DARK", 21: "D_MID", 22: "D_HI", 23: "D_MID", 24: "BRONZE_HI", 25: "D_HI", 26: "D_MID", 27: "D_SHADOW", 28: "BLACK", 29: "SKIN_BLUSH", 30: "BLACK"},
-        # y=35: Lower sleeves and torso cinch
-        35: {19: "BLACK", 20: "SKIN_BLUSH", 21: "D_MID", 22: "D_MID", 23: "D_HI", 24: "D_HI", 25: "D_MID", 26: "D_SHADOW", 27: "D_SHADOW", 28: "BLACK", 29: "SKIN_BASE", 30: "BLACK"},
-        # y=36: Doublet hem bunching
-        36: {20: "BLACK", 21: "BLACK", 22: "D_MID", 23: "D_HI", 24: "D_HI", 25: "D_MID", 26: "D_SHADOW", 27: "D_SHADOW", 28: "BLACK", 29: "SKIN_BASE", 30: "BLACK"},
-        # y=37: Heavy Dark Leather Belt with Bronze Buckle
-        37: {21: "BLACK", 22: "D_SHADOW", 23: "D_SHADOW", 24: "BRONZE_HI", 25: "BRONZE_HI", 26: "D_SHADOW", 27: "D_DEEP", 28: "BLACK", 29: "BLACK"},
+        # y=32: Shoulder tier — Left Pauldron (x: 19..21) & Right Shoulder (x: 28..30)
+        32: {19: "BLACK", 20: "STEEL_HI", 21: "STEEL_MID", 22: "D_MID", 23: "DEEP_OCC", 24: "D_HI", 25: "D_HI", 26: "D_MID", 27: "D_SHADOW", 28: "D_SHADOW", 29: "D_MID", 30: "BLACK"},
+        # y=33: Upper bicep sleeve beneath pauldron & Right sleeve
+        33: {19: "BLACK", 20: "STEEL_MID", 21: "STEEL_LOW", 22: "D_HI", 23: "BRONZE_HI", 24: "BRONZE_MID", 25: "D_HI", 26: "D_MID", 27: "D_SHADOW", 28: "D_MID", 29: "D_MID", 30: "BLACK"},
+        # y=34: Full upper arm connection: Left leather sleeve & Right sleeve
+        34: {19: "BLACK", 20: "D_MID", 21: "D_SHADOW", 22: "D_HI", 23: "D_MID", 24: "BRONZE_HI", 25: "D_HI", 26: "D_MID", 27: "D_SHADOW", 28: "BLACK", 29: "SKIN_BLUSH", 30: "BLACK"},
+        # y=35: Forearms & Hands: Left hand resting on belt/dagger hilt & Right hand on hip
+        35: {18: "BLACK", 19: "SKIN_BLUSH", 20: "SKIN_BASE", 21: "D_SHADOW", 22: "D_MID", 23: "D_HI", 24: "D_HI", 25: "D_MID", 26: "D_SHADOW", 27: "D_SHADOW", 28: "BLACK", 29: "SKIN_BASE", 30: "BLACK"},
+        # y=36: Hand volume & knuckles on both sides
+        36: {18: "BLACK", 19: "SKIN_BLUSH", 20: "SKIN_BASE", 21: "BLACK", 22: "D_MID", 23: "D_HI", 24: "D_HI", 25: "D_MID", 26: "D_SHADOW", 27: "D_SHADOW", 28: "BLACK", 29: "SKIN_BASE", 30: "BLACK"},
+        # y=37: Belt cinch with bottom arm contours on both sides
+        37: {19: "BLACK", 20: "BLACK", 21: "BLACK", 22: "D_SHADOW", 23: "D_SHADOW", 24: "BRONZE_HI", 25: "BRONZE_HI", 26: "D_SHADOW", 27: "D_DEEP", 28: "BLACK", 29: "BLACK"},
         # y=38: Pelvis and Inseam separation
         38: {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"},
         # y=39: Hands resting on hips & steel breeches
