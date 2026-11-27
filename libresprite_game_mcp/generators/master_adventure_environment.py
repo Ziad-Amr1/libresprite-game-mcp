@@ -1,31 +1,44 @@
 """
-Master Adventure Environment Generator:
+Master Adventure Environment Generator (Revised):
 Synthesizes all learned Art Bible principles, reference tileset forensic studies,
 and the organic vegetation engine into an ecologically and architecturally authentic
-top-down pixel art environment (384x288 px, 12x9 tiles).
+top-down 3/4 oblique adventure environment (384x288 px, 12x9 tiles).
 
-Key Architectural & Ecological Principles Enforced:
-1. Ground Paving vs Free-standing Stone Walls vs Elevation Cliffs:
-   - Walkable ground paving: flat horizontal plane, 3x3 autotile border bevels, flat center.
-   - Free-standing stone walls: horizontal coping stone cap, under-lip shadow, vertical ashlar face.
-   - Natural cliffs: scalloped grass overhang eaves, vertical stratified rock face, cast shadow below.
-   - Stone stairs: 32x48 px tread lip highlights and riser shadows bridging elevation levels.
-2. Ecological Vegetation Placement:
-   - Trees strictly rooted in deep grass turf or garden soil beds (never on solid stone slabs!).
-   - Ancient Oak Tree on upper terrace with asymmetrical buttress root flare anchoring into earth.
-   - Columnar tree framing lower meadow border.
-   - Low dense hummock bushes (1.6:1 aspect ratio) hugging cliff footings and courtyard borders.
-   - Multi-stem woody shrubs with airy irregular clumps along terrace edges.
-   - Wall-crevice flora sprouting specifically from stone joints and mortar seams.
-   - Ground flora & ferns scattered in tilled loam and roadside verges.
-3. Authentic Decoupled Directional Shadows:
-   - Universal warm umber (#311512 at 45% alpha) cast strictly to bottom-right (135° top-left sun).
-   - Independent shadow decals for trees, well, crates, bushes, and walls.
+Key Environmental & Architectural Improvements:
+1. Perspective & Camera-Aware Design:
+   - Target Projection: Top-Down 3/4 Oblique View (~60° downward pitch).
+   - Ground plane is horizontal (Z=0). Vertical elements (cliffs, walls, trunks) project in -Y.
+   - Objects have a ground footprint baseline (Y) determining circulation and depth sorting.
+   - Consistent lighting angle: Azimuth 135° (top-left key light), Altitude ~45°.
+2. Strict Functional Zoning & Circulation:
+   - Upper Plateau (Elevation 1, y=0..96): Deep meadow grove, cultivated garden bed, ruined wall.
+   - Elevation Cliff & Stairs (Transition, y=96..128): Scalloped rock drop-off, grand stone stairs.
+   - Lower Valley (Elevation 0, y=128..288): Walkable circulation thoroughfare, paved stone plaza, wildflower meadow.
+   - Zero Obstruction: Walking paths and paved plazas remain 100% accessible; trees and bushes are never planted on paths.
+3. Studied Assets Only:
+   - Exclusively uses studied terrain tiles (TX Tileset Grass), stone tiles (TX Tileset Stone Ground),
+     vegetation (TX Plant & organic vegetation engine), and approved architectural walls (TX Tileset Wall).
+   - Zero unstudied props, crates, barrels, or furniture.
+4. Biological Tree Anatomy:
+   - Ground -> Buttress Roots -> Trunk -> Primary Boughs -> Secondary Branches -> Foliage Masses & Sky-holes.
+   - Branches provide a visible structural armature supporting the canopy.
+   - Structural distinction between trees, low hummock bushes (1.6:1 ratio), and multi-stem shrubs.
+5. Ecological Placement:
+   - Vegetation grows only in appropriate mediums: soil beds, turf clearings, cliff footings, or stone mortar joints.
+   - No floating vegetation on solid stone slabs.
+6. Dynamic Y-Sorted Depth Ordering:
+   - All elevated objects (walls, trees, bushes, shrubs, flora) are sorted strictly by their ground baseline Y,
+     ensuring physically correct occlusion and overlapping silhouettes.
+7. Physically Explained Shadow System:
+   - Surface shading and mortar crevices on ground tiles without artificial cast shadows.
+   - Cliff cast shadow only on the ground row below the drop-off.
+   - Decoupled directional shadows for trees, walls, and bushes cast to south-east (135°).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import List, Tuple, Dict, Any
 from PIL import Image, ImageDraw
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -47,7 +60,6 @@ from libresprite_game_mcp.generators.organic_vegetation_engine import (
 
 # Canonical Art Bible Umber Shadow Color
 SHADOW_DECAL_COLOR = (49, 21, 18, 115)     # #311512 at 45% alpha
-SHADOW_CORE_COLOR = (35, 15, 12, 160)      # Deep contact core
 
 
 def build_master_adventure_environment(output_path: Path) -> Image.Image:
@@ -58,13 +70,11 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
     scene_w, scene_h = 384, 288
     scene = Image.new("RGBA", (scene_w, scene_h), hex_to_rgba("#72751b"))
 
-    # 1. LOAD REFERENCE ASSETS
+    # 1. LOAD STUDIED REFERENCE ASSETS
     ref_dir = WORKSPACE_ROOT / "game_assets/references/test_pack/Texture"
     grass_ref = Image.open(ref_dir / "TX Tileset Grass.png").convert("RGBA")
     stone_ref = Image.open(ref_dir / "TX Tileset Stone Ground.png").convert("RGBA")
     plant_ref = Image.open(ref_dir / "TX Plant.png").convert("RGBA")
-    props_ref = Image.open(ref_dir / "TX Props.png").convert("RGBA")
-    shadow_ref = Image.open(ref_dir / "TX Shadow.png").convert("RGBA")
 
     # 2. GENERATE PROCEDURAL ART-BIBLE ASSETS
     oak_data = generate_anatomical_oak_tree()
@@ -83,7 +93,7 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
     new_plant = generate_new_ground_plant()
 
     # =========================================================================
-    # LAYER 1: BASE TERRAIN (UPPER & LOWER MEADOWS)
+    # LAYER 1: BASE TERRAIN & GROUND SURFACES (HORIZONTAL PLANE Z=0)
     # =========================================================================
     # Fill scene with solid flat summer grass base (Y=105)
     grass_base = grass_ref.crop((0, 0, 32, 32))
@@ -91,82 +101,89 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
         for gx in range(0, scene_w, 32):
             scene.alpha_composite(grass_base, (gx, gy))
 
-    # Scatter procedural grass tiles across meadow cells for natural texture variation
+    # Scatter procedural grass tiles across open meadow cells for organic blade texture
     meadow_cells = [
         (0, 0), (2, 0), (5, 0), (10, 0),
         (1, 1), (4, 1), (7, 1), (11, 1),
         (0, 2), (3, 2), (6, 2), (9, 2),
-        (0, 4), (4, 4), (8, 4), (11, 4),
-        (1, 5), (6, 5), (9, 5),
-        (2, 6), (5, 6), (10, 6),
+        (0, 4), (3, 4), (8, 4), (11, 4),
+        (0, 5), (6, 5), (9, 5),
+        (0, 6), (5, 6), (10, 6),
         (0, 7), (7, 7), (11, 7),
-        (1, 8), (4, 8), (8, 8),
+        (1, 8), (6, 8), (9, 8),
     ]
     for cx, cy in meadow_cells:
         scene.alpha_composite(new_grass, (cx * 32, cy * 32))
 
-    # Upper Garden Soil Bed at (x=136..216, y=20..64)
+    # Upper Garden Soil Bed at (x=136..216, y=16..64):
     # Rich dark loam soil patch for dedicated botanical cultivation
     d_scene = ImageDraw.Draw(scene)
     d_scene.rounded_rectangle(
-        [136, 20, 216, 64],
+        [136, 16, 216, 64],
         radius=4,
         fill=hex_to_rgba("#563915"),
         outline=hex_to_rgba("#452e11"),
         width=1,
     )
-    # Inner cultivated furrows
-    for fy in range(28, 60, 8):
+    # Inner cultivated furrows (surface shading)
+    for fy in range(24, 60, 8):
         d_scene.line([(140, fy), (212, fy)], fill=hex_to_rgba("#654b1a"))
 
     # =========================================================================
-    # LAYER 2: ELEVATION CLIFF & STAIRWAY (y=96 to 128)
+    # LAYER 2: ELEVATION CLIFF & STAIRWAY (TRANSITION LEVEL 1 -> LEVEL 0)
     # =========================================================================
-    # Cliff drop-off separating Elevation 1 (upper meadow) from Elevation 0 (lower meadow)
+    # Cliff drop-off running across row 3 (y=96..128)
     cliff_left = grass_ref.crop((0, 128, 32, 160))      # Left cliff cap
     cliff_center = grass_ref.crop((32, 128, 64, 160))   # Center cliff body
     cliff_right = grass_ref.crop((64, 128, 96, 160))    # Right cliff cap
 
-    # Left cliff segment: x=0 to 160
     cliff_y = 96
+    # West cliff section: x=0 to 160
     scene.alpha_composite(cliff_left, (0, cliff_y))
     for cx in range(32, 128, 32):
         scene.alpha_composite(cliff_center, (cx, cliff_y))
     scene.alpha_composite(cliff_right, (128, cliff_y))
 
-    # Right cliff segment: x=208 to 384
-    scene.alpha_composite(cliff_left, (208, cliff_y))
-    for cx in range(240, 352, 32):
+    # East cliff section: x=192 to 384
+    scene.alpha_composite(cliff_left, (192, cliff_y))
+    for cx in range(224, 352, 32):
         scene.alpha_composite(cliff_center, (cx, cliff_y))
     scene.alpha_composite(cliff_right, (352, cliff_y))
 
-    # Grand Stone Staircase cutting through the cliff at (x=168, y=88..136):
-    stairs = stone_ref.crop((128, 192, 160, 240))  # 32x48 stairs
-    scene.alpha_composite(stairs, (168, 88))
+    # Grand Stone Stairs (32x48) connecting Upper Plateau to Lower Valley:
+    # Placed at (x=160, y=88..136), cleanly bridging the elevation drop-off
+    stairs = stone_ref.crop((128, 192, 160, 240))
+    scene.alpha_composite(stairs, (160, 88))
 
     # =========================================================================
-    # LAYER 3: COBBLESTONE THOROUGHFARE & COURTYARD PLAZA
+    # LAYER 3: WALKABLE THOROUGHFARE & PAVED STONE PLAZA (100% UNOBSTRUCTED)
     # =========================================================================
-    # Cobblestone pathway leading down from stairs into the courtyard:
+    # Circulation Path leading down from stairs into the valley:
+    # Connects (5,4) -> (5,5) -> (4,6) -> (4,7) -> (4,8)
     path_cells = [
-        (5, 4), (4, 4), (3, 5), (2, 5), (1, 6), (1, 7), (2, 8)
+        (5, 4),  # x=160, y=128
+        (5, 5),  # x=160, y=160
+        (4, 6),  # x=128, y=192
+        (4, 7),  # x=128, y=224
+        (4, 8),  # x=128, y=256
     ]
     for rx, ry in path_cells:
         scene.alpha_composite(new_stone, (rx * 32, ry * 32))
 
-    # Lower West Courtyard Plaza (x=32 to 160, y=160 to 256): 4x3 flagstone platform
-    # Built with authentic stone autotiles (outer beveled edges, flat interior cobbles)
+    # Lower West Paved Stone Plaza (x=32 to 128, y=160 to 256): 3x3 flagstone platform
+    # Formed with authentic stone autotiles (outer beveled edges, flat interior cobbles)
+    # Surface shading and bevels are part of the tile textures; no fake cast shadows on pavement!
     for pr in range(3):
-        for pc in range(4):
+        for pc in range(3):
             tx = 32 + pc * 32
             ty = 160 + pr * 32
             if pr == 0 and pc == 0:
                 s_tile = stone_ref.crop((0, 0, 32, 32))     # Top-Left corner
-            elif pr == 0 and pc == 3:
+            elif pr == 0 and pc == 2:
                 s_tile = stone_ref.crop((64, 0, 96, 32))    # Top-Right corner
             elif pr == 2 and pc == 0:
                 s_tile = stone_ref.crop((0, 64, 32, 96))    # Bottom-Left corner
-            elif pr == 2 and pc == 3:
+            elif pr == 2 and pc == 2:
                 s_tile = stone_ref.crop((64, 64, 96, 96))   # Bottom-Right corner
             elif pr == 0:
                 s_tile = stone_ref.crop((32, 0, 64, 32))    # Top edge
@@ -174,173 +191,157 @@ def build_master_adventure_environment(output_path: Path) -> Image.Image:
                 s_tile = stone_ref.crop((32, 64, 64, 96))   # Bottom edge
             elif pc == 0:
                 s_tile = stone_ref.crop((0, 32, 32, 64))    # Left edge
-            elif pc == 3:
+            elif pc == 2:
                 s_tile = stone_ref.crop((64, 32, 96, 64))   # Right edge
             else:
-                s_tile = stone_ref.crop((32, 32, 64, 64))   # Solid flat center
+                s_tile = stone_ref.crop((32, 32, 64, 64))   # Flat interior cobbles
             scene.alpha_composite(s_tile, (tx, ty))
 
-    # Stepping stones path exiting east (x=240..336, y=208..240)
-    for px, py in [(240, 208), (272, 224), (304, 216), (336, 232)]:
+    # Secondary stepping stone path leading east toward the meadow:
+    for px, py in [(200, 200), (236, 212), (272, 220)]:
         scene.alpha_composite(new_stone, (px, py))
 
     # =========================================================================
-    # LAYER 4: FREE-STANDING VERTICAL STONE WALL (UPPER-RIGHT TERRACE)
+    # LAYER 4: PHYSICALLY EXPLAINED DIRECTIONAL SHADOW LAYER (135° SUNLIGHT)
     # =========================================================================
-    # Ancient stone boundary wall on the upper-right terrace (x=240 to 368, y=20)
-    # 4 distinct 32x64 vertical wall sections with top coping cap and horizontal ashlar courses
-    for wx in range(240, 368, 32):
-        scene.alpha_composite(wall_section, (wx, 20))
-
-    # =========================================================================
-    # LAYER 5: PROPS (VILLAGE WELL & WOODEN CRATES)
-    # =========================================================================
-    # Village Well from TX Props (32x64) placed inside courtyard plaza at (x=64, y=176)
-    well_prop = props_ref.crop((160, 0, 192, 64))
-    well_shadow = shadow_ref.crop((160, 0, 192, 64))
-
-    # Supply Crates from TX Props (32x32) placed near courtyard wall at (x=112, y=168)
-    crate_prop = props_ref.crop((32, 32, 64, 64))
-    crate_shadow = shadow_ref.crop((32, 32, 64, 64))
-
-    # =========================================================================
-    # LAYER 6: DECOUPLED DIRECTIONAL SHADOW PASS (135° SUNLIGHT)
-    # =========================================================================
-    # Strict decoupled shadow decal pass using canonical warm umber #311512
+    # Shadow layer is composited onto ground surfaces before elevated objects
     shadow_layer = Image.new("RGBA", (scene_w, scene_h), (0, 0, 0, 0))
     d_sh = ImageDraw.Draw(shadow_layer)
 
-    # 1. Ancient Oak Tree Shadow Decal at (x=8, y=-8)
-    shadow_layer.alpha_composite(oak_shadow, (8, -8))
+    # 1. Cliff Drop Shadow: 3px cast shadow onto terrain directly below cliff face
+    d_sh.rectangle([0, 126, 160, 129], fill=SHADOW_DECAL_COLOR)
+    d_sh.rectangle([192, 126, 384, 129], fill=SHADOW_DECAL_COLOR)
 
-    # 2. Lower Columnar Tree Shadow Decal at (x=12, y=168)
-    shadow_layer.alpha_composite(col_shadow, (12, 168))
-
-    # 3. Well Shadow Decal at (x=64, y=176)
-    shadow_layer.alpha_composite(well_shadow, (64, 176))
-
-    # 4. Supply Crate Shadow Decal at (x=112, y=168)
-    shadow_layer.alpha_composite(crate_shadow, (112, 168))
-
-    # 5. Wall Base Contact Shadow along wall footings (y=80 to 86)
+    # 2. Wall Section Contact & Cast Shadows (Upper-right terrace, y=82 to 86)
     d_sh.rectangle([240, 82, 368, 86], fill=SHADOW_DECAL_COLOR)
 
-    # 6. Cliff Base Ground Drop Shadow (y=126 to 132)
-    d_sh.rectangle([0, 126, 160, 131], fill=SHADOW_DECAL_COLOR)
-    d_sh.rectangle([208, 126, 384, 131], fill=SHADOW_DECAL_COLOR)
+    # 3. Ancient Oak Tree Decoupled Directional Shadow:
+    # Tree planted at (x=16, y=-26); trunk base is at (x=72, y=94).
+    # Shadow decal cast to south-east (135°) under canopy:
+    shadow_layer.alpha_composite(oak_shadow, (16, -26))
 
-    # 7. Bush & Shrub Contact Shadows
-    bush_shadow_coords = [
-        (98, 126, 138, 138),    # Cliff footing left
-        (238, 126, 278, 138),   # Cliff footing right
-        (158, 220, 198, 232),   # Courtyard east border
-        (130, 252, 170, 264),   # Courtyard south border
-        (26, 240, 66, 252),     # Lower left meadow
-        (330, 248, 370, 260),   # Lower right meadow
-        (120, 78, 160, 90),     # Terrace verge shrub
-        (216, 78, 256, 90),     # Terrace verge shrub
+    # 4. Columnar Tree Decoupled Shadow:
+    # Planted in lower meadow at (x=290, y=148); trunk base at (x=314, y=240).
+    shadow_layer.alpha_composite(col_shadow, (290, 148))
+
+    # 5. Bush Contact Shadows: Subtle elliptical decals under bush footprints (in grass only!)
+    bush_shadows = [
+        (66, 134, 106, 144),    # Cliff base west
+        (236, 134, 276, 144),   # Cliff base east
+        (16, 206, 56, 216),     # Platform west grass verge
+        (306, 246, 346, 256),   # Lower meadow clearing
+        (120, 80, 160, 90),     # Upper cliff verge shrub
+        (326, 168, 366, 178),   # Lower meadow shrub
     ]
-    for x0, y0, x1, y1 in bush_shadow_coords:
+    for x0, y0, x1, y1 in bush_shadows:
         d_sh.ellipse([x0, y0, x1, y1], fill=SHADOW_DECAL_COLOR)
 
-    # Composite complete shadow layer
+    # Composite shadows onto terrain
     scene.alpha_composite(shadow_layer, (0, 0))
 
     # =========================================================================
-    # LAYER 7: VEGETATION PASS (STRICT ECOLOGICAL LOGIC)
+    # LAYER 5: DYNAMIC Y-SORTED ELEVATED OBJECTS (TOP-DOWN 3/4 PROJECTION)
     # =========================================================================
-    # 1. ANCIENT OAK TREE:
-    # Firmly planted in deep soil on upper terrace at (x=8, y=-8).
-    # Its buttress roots spread across y=106..114 anchoring naturally into earth.
-    scene.alpha_composite(oak_tree, (8, -8))
+    # Every elevated object has: (sprite, (x, y), ground_baseline_y)
+    # In Top-Down 3/4 view, objects are sorted strictly by ground_baseline_y ascending.
+    # Objects with smaller Y (further north) are rendered first;
+    # Objects with larger Y (closer to camera) naturally occlude objects behind them!
+    elevated_objects: List[Tuple[Image.Image, Tuple[int, int], int]] = []
 
-    # 2. CULTIVATED GARDEN BED HERBS & FLORA:
-    # Soil garden plants growing in the tilled loam patch, NOT stone!
-    scene.alpha_composite(new_plant, (142, 24))
-    scene.alpha_composite(new_plant, (168, 24))
-    scene.alpha_composite(new_plant, (194, 24))
-    scene.alpha_composite(new_plant, (154, 40))
-    scene.alpha_composite(new_plant, (180, 40))
+    # 1. UPPER TERRACE WALL SECTIONS (y=20, height=64, base_y=84)
+    # 4 free-standing vertical wall sections along north-east border
+    for wx in range(240, 368, 32):
+        elevated_objects.append((wall_section, (wx, 20), 84))
 
-    # 3. MODULAR HEDGEROW:
-    # Clipped boundary hedge along terrace edge at (x=136, y=62)
+    # 2. WALL-CREVICE FLORA (growing in mortar seams at y=52, base_y=68)
+    elevated_objects.append((crack_flora, (268, 52), 68))
+    elevated_objects.append((crack_flora, (332, 52), 68))
+    elevated_objects.append((crack_flora, (196, 118), 126))  # Stairway footing seam
+
+    # 3. ANCIENT SACRED OAK TREE:
+    # Planted in deep grass soil on Upper Terrace at (x=16, y=-26).
+    # Height = 128px; trunk base is at y = -26 + 120 = 94.
+    # Base_y = 94 places its buttress roots firmly on the upper terrace (y=92..96),
+    # comfortably north of the cliff line!
+    elevated_objects.append((oak_tree, (16, -26), 94))
+
+    # 4. UPPER TERRACE GARDEN HERBS & GROUND FLORA (in tilled soil, y=24..48, base_y=36..60)
+    elevated_objects.append((new_plant, (144, 24), 36))
+    elevated_objects.append((new_plant, (172, 24), 36))
+    elevated_objects.append((new_plant, (200, 24), 36))
+    elevated_objects.append((new_plant, (156, 40), 52))
+    elevated_objects.append((new_plant, (186, 40), 52))
+
+    # 5. UPPER TERRACE CLIFF VERGE SHRUB (x=120, y=60, base_y=90)
+    elevated_objects.append((multi_shrub, (120, 60), 90))
+
+    # 6. MODULAR HEDGEROW BORDER on upper terrace (x=136, y=52, base_y=92)
     hedge_tile = plant_ref.crop((224, 192, 288, 256))
-    scene.alpha_composite(hedge_tile, (128, 48))
+    elevated_objects.append((hedge_tile, (136, 42), 92))
 
-    # 4. DENSE LOW BUSHES (Wide hummock profile, aspect ratio 1.6:1):
-    # Positioned where soil and moisture accumulate naturally:
-    # Bush A: At the foot of the west cliff wall (x=96, y=110)
-    scene.alpha_composite(dense_bush, (96, 110))
-    # Bush B: At the foot of the east cliff wall (x=236, y=110)
-    scene.alpha_composite(dense_bush, (236, 110))
-    # Bush C: Courtyard east border verge (x=156, y=204)
-    scene.alpha_composite(dense_bush, (156, 204))
-    # Bush D: Courtyard south border verge (x=128, y=236)
-    scene.alpha_composite(dense_bush, (128, 236))
-    # Bush E: Lower west meadow (x=24, y=224)
-    scene.alpha_composite(dense_bush, (24, 224))
-    # Bush F: Lower east meadow (x=328, y=232)
-    scene.alpha_composite(dense_bush, (328, 232))
+    # 7. DENSE LOW BUSHES AT CLIFF FOOTINGS (Lower level, y=116, base_y=140)
+    # Hugging the rock base where moisture and soil collect naturally:
+    elevated_objects.append((dense_bush, (66, 116), 140))    # West cliff base
+    elevated_objects.append((dense_bush, (236, 116), 140))   # East cliff base
 
-    # 5. MULTI-STEM WOODY SHRUBS (Airy, twiggy profile):
-    # Shrub A: Upper terrace cliff verge (x=116, y=66)
-    scene.alpha_composite(multi_shrub, (116, 66))
-    # Shrub B: Upper terrace wall verge (x=214, y=66)
-    scene.alpha_composite(multi_shrub, (214, 66))
-    # Shrub C: Lower meadow path edge (x=204, y=148)
-    scene.alpha_composite(multi_shrub, (204, 148))
-    # Shrub D: Lower meadow clearing (x=280, y=244)
-    scene.alpha_composite(multi_shrub, (280, 244))
+    # 8. DENSE LOW BUSH AT STONE PLATFORM VERGE (x=16, y=188, base_y=212)
+    # In the grass verge west of the paved platform (NOT on stone!):
+    elevated_objects.append((dense_bush, (16, 188), 212))
 
-    # 6. WALL-CRACK FLORA & SEAM MOSS:
-    # Creeping specifically out of stone joints and mortar seams in the ancient wall!
-    scene.alpha_composite(crack_flora, (268, 50))  # Wall joint seam
-    scene.alpha_composite(crack_flora, (332, 50))  # Wall joint seam
-    scene.alpha_composite(crack_flora, (196, 118)) # Stairway footing seam
+    # 9. MULTI-STEM WOODY SHRUBS ON LOWER MEADOW (y=146 & 232, base_y=176 & 262)
+    elevated_objects.append((multi_shrub, (326, 146), 176))  # Meadow east border
+    elevated_objects.append((multi_shrub, (244, 232), 262))  # Valley clearing
 
-    # 7. PROPS FOREGROUND PASS:
-    # Village well placed on courtyard cobblestones (x=64, y=176)
-    scene.alpha_composite(well_prop, (64, 176))
-    # Supply crate placed beside well (x=112, y=168)
-    scene.alpha_composite(crate_prop, (112, 168))
+    # 10. LOWER COLUMNAR TREE:
+    # Planted in open turf on east side at (x=290, y=148).
+    # Height = 96px; base_y = 148 + 92 = 240.
+    # Framed in deep meadow grass, well away from path and plaza!
+    elevated_objects.append((col_tree, (290, 148), 240))
 
-    # 8. LOWER COLUMNAR TREE:
-    # Planted in deep grass at south-west corner (x=12, y=168), framing the courtyard
-    scene.alpha_composite(col_tree, (12, 168))
+    # 11. DENSE LOW BUSH IN LOWER SOUTHEAST MEADOW (x=306, y=228, base_y=252)
+    elevated_objects.append((dense_bush, (306, 228), 252))
 
-    # 9. MEADOW GROUND FLORA & FERNS:
-    # Small fronds scattered naturally in turf clearings and along paths
+    # 12. NATURAL GROUND FLORA & FERNS (Studied TX Plant rows 12..14)
+    # Scattered naturally in turf clearings and roadside margins:
     flora_a = plant_ref.crop((0, 384, 32, 416))
     flora_b = plant_ref.crop((32, 384, 64, 416))
     flora_c = plant_ref.crop((64, 384, 96, 416))
 
-    scene.alpha_composite(flora_a, (48, 136))
-    scene.alpha_composite(flora_b, (224, 150))
-    scene.alpha_composite(flora_c, (312, 140))
-    scene.alpha_composite(flora_a, (188, 252))
-    scene.alpha_composite(flora_b, (252, 216))
-    scene.alpha_composite(flora_c, (348, 196))
-    scene.alpha_composite(new_plant, (80, 260))
-    scene.alpha_composite(new_plant, (320, 264))
+    elevated_objects.append((flora_a, (48, 134), 144))
+    elevated_objects.append((flora_b, (216, 146), 156))
+    elevated_objects.append((flora_c, (308, 138), 148))
+    elevated_objects.append((flora_a, (184, 248), 258))
+    elevated_objects.append((flora_b, (264, 208), 218))
+    elevated_objects.append((flora_c, (344, 192), 202))
+    elevated_objects.append((new_plant, (76, 260), 270))
+    elevated_objects.append((new_plant, (324, 264), 274))
+
+    # RENDER ELEVATED OBJECTS IN STRICT Y-SORTED ORDER
+    # Guarantees that objects closer to camera (higher base_y) naturally overlap
+    # objects further away (smaller base_y) without hardcoded layer conflicts!
+    elevated_objects.sort(key=lambda obj: obj[2])
+
+    for sprite, (pos_x, pos_y), base_y in elevated_objects:
+        scene.alpha_composite(sprite, (pos_x, pos_y))
 
     # =========================================================================
-    # EXPORT RESOLUTIONS (1x, 2x, 4x)
+    # EXPORT OUTPUTS (1x, 2x, 4x NEAREST-NEIGHBOR RESOLUTIONS)
     # =========================================================================
     output_path.parent.mkdir(parents=True, exist_ok=True)
     scene.save(output_path)
-    print(f"[Master Scene] Saved 1x: {output_path}")
+    print(f"[Master Scene Revised] Saved 1x: {output_path}")
 
     # 2x nearest-neighbor zoom (768x576)
     z2 = scene.resize((scene_w * 2, scene_h * 2), Image.Resampling.NEAREST)
     z2_path = output_path.parent / (output_path.stem + "_2x.png")
     z2.save(z2_path)
-    print(f"[Master Scene] Saved 2x: {z2_path}")
+    print(f"[Master Scene Revised] Saved 2x: {z2_path}")
 
     # 4x nearest-neighbor zoom (1536x1152)
     z4 = scene.resize((scene_w * 4, scene_h * 4), Image.Resampling.NEAREST)
     z4_path = output_path.parent / (output_path.stem + "_4x.png")
     z4.save(z4_path)
-    print(f"[Master Scene] Saved 4x: {z4_path}")
+    print(f"[Master Scene Revised] Saved 4x: {z4_path}")
 
     return scene
 

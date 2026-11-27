@@ -66,6 +66,7 @@ def generate_anatomical_oak_tree() -> Dict[str, Image.Image]:
     - Textured ash-grey trunk with bark furrows
     - Visible primary branch armature forking into left and right boughs
     - Organic asymmetrical canopy with natural cluster variation
+    - Believable structural connection: Ground -> Roots -> Trunk -> Branches -> Foliage
     - Visible negative space sky-holes where branches divide
     - Decoupled directional ground shadow decal
     Returns dict with 'sprite' and 'shadow'.
@@ -84,25 +85,22 @@ def generate_anatomical_oak_tree() -> Dict[str, Image.Image]:
     # Dense core directly beneath trunk
     d_sh.ellipse([50, 114, 76, 124], fill=(35, 15, 12, 160))
 
-    # 2. TRUNK & ROOT SYSTEM
-    # Root flare at ground level (y=114 to 122):
-    # Left buttress root spreads to x=46, right buttress root spreads to x=68
-    # Center trunk width is 11px (x=51..61) at y=100
-    for y in range(88, 122):
-        if y < 100:
-            # Trunk column: width ~11px (x=51 to 61)
+    # 2. TRUNK & ROOT SYSTEM (Ground -> Roots -> Trunk)
+    # Root flare at ground level (y=112 to 122):
+    # Left buttress root spreads to x=42..46, right buttress root spreads to x=66..70
+    # Center trunk width is 11px (x=51..61) at y=98, 9px at y=88
+    for y in range(86, 122):
+        if y < 98:
             left_x = 51
             right_x = 61
-        elif y < 112:
-            # Gentle taper: expands to x=49..63
-            prog = (y - 100) / 12.0
+        elif y < 110:
+            prog = (y - 98) / 12.0
             left_x = int(51 - prog * 2)
             right_x = int(61 + prog * 2)
         else:
-            # Ground flare: asymmetrical spread (left spreads more than right)
-            prog = (y - 112) / 10.0
-            left_x = int(49 - prog * 5)   # spreads out to x=44
-            right_x = int(63 + prog * 4)  # spreads out to x=67
+            prog = (y - 110) / 12.0
+            left_x = int(49 - prog * 7)   # spreads out to x=42
+            right_x = int(63 + prog * 6)  # spreads out to x=69
 
         for x in range(left_x, right_x + 1):
             nx = (x - left_x) / float(max(1, right_x - left_x))
@@ -121,110 +119,113 @@ def generate_anatomical_oak_tree() -> Dict[str, Image.Image]:
                 col = PALETTE_BARK["shadow"]
 
             # Ground contact anchor row (y >= 120)
-            if y >= 120 and (x == left_x or x == right_x or y == 121):
+            if y >= 120 and (x <= left_x + 1 or x >= right_x - 1 or y == 121):
                 col = PALETTE_BARK["root_contact"]
 
             d_sp.point((x, y), fill=col)
 
-    # Left root spur: claw into soil at (x=43..46, y=119..122)
-    for rx in range(42, 47):
+    # Left root spur: claws into soil at (x=41..46, y=119..122)
+    for rx in range(41, 47):
         d_sp.point((rx, 121), fill=PALETTE_BARK["root_contact"])
         d_sp.point((rx, 120), fill=PALETTE_BARK["deep"])
 
-    # Right root spur: claw into soil at (x=66..69, y=119..122)
-    for rx in range(65, 70):
+    # Right root spur: claws into soil at (x=65..71, y=119..122)
+    for rx in range(65, 71):
         d_sp.point((rx, 121), fill=PALETTE_BARK["root_contact"])
         d_sp.point((rx, 120), fill=PALETTE_BARK["deep"])
 
-    # 3. PRIMARY & SECONDARY BRANCH ARMOUR
-    # Main trunk forks at (x=56, y=88):
-    # Left primary bough: arches from (54, 88) up to (36, 62)
-    # Right primary bough: reaches from (58, 88) up to (76, 58)
-    # Center ascending limb: reaches up to (56, 45)
+    # 3. REAR CANOPY (Layer 0) - Backdrop foliage masses behind branches
+    rear_lobes = [
+        (78, 44, 22, 18),
+        (34, 42, 20, 16),
+        (56, 26, 24, 18),
+    ]
+    for cx, cy, rx, ry in rear_lobes:
+        for y in range(cy - ry - 2, cy + ry + 3):
+            for x in range(cx - rx - 2, cx + rx + 3):
+                dx = (x - cx) / float(rx)
+                dy = (y - cy) / float(ry)
+                ang = math.atan2(dy, dx)
+                rmod = 1.0 + 0.12 * math.sin(ang * 5.0)
+                if (dx * dx + dy * dy) ** 0.5 / rmod <= 1.0:
+                    light = - (dx * 0.707 + dy * 0.707) - 0.20
+                    if light > 0.15:
+                        col = PALETTE_FOLIAGE["hi_soft"]
+                    elif light > -0.25:
+                        col = PALETTE_FOLIAGE["body"]
+                    elif light > -0.60:
+                        col = PALETTE_FOLIAGE["shadow"]
+                    else:
+                        col = PALETTE_FOLIAGE["crevice"]
+                    d_sp.point((x, y), fill=col)
 
-    def draw_branch_segment(x0: int, y0: int, x1: int, y1: int, width: int):
+    # 4. PRIMARY & SECONDARY BRANCH ARMATURE (Trunk -> Branches)
+    def draw_branch_limb(x0: int, y0: int, x1: int, y1: int, w_start: int, w_end: int):
         steps = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
         for s in range(steps):
             t = s / float(max(1, steps - 1))
             cx = int(x0 + t * (x1 - x0))
             cy = int(y0 + t * (y1 - y0))
-            w_cur = max(2, int(width * (1.0 - t * 0.4)))
-            for ow in range(-w_cur // 2, w_cur // 2 + 1):
-                col = PALETTE_BARK["base"] if ow <= 0 else PALETTE_BARK["shadow"]
+            cw = max(1, int(w_start + t * (w_end - w_start)))
+            for ow in range(-cw // 2, cw // 2 + 1):
+                col = PALETTE_BARK["hi"] if ow < 0 else PALETTE_BARK["base"] if ow == 0 else PALETTE_BARK["shadow"]
                 d_sp.point((cx + ow, cy), fill=col)
 
-    # Draw branch scaffold
-    draw_branch_segment(54, 88, 38, 64, width=6)  # Left main bough
-    draw_branch_segment(38, 64, 26, 48, width=4)  # Left secondary twig
-    draw_branch_segment(58, 88, 74, 62, width=6)  # Right main bough
-    draw_branch_segment(74, 62, 86, 46, width=4)  # Right secondary twig
-    draw_branch_segment(56, 88, 55, 48, width=5)  # Center trunk column
-    draw_branch_segment(55, 48, 62, 32, width=3)  # Center crown branch
+    # Primary boughs forking visibly from trunk
+    draw_branch_limb(53, 90, 36, 64, 6, 4)   # Left main bough
+    draw_branch_limb(59, 90, 76, 62, 6, 4)   # Right main bough
+    draw_branch_limb(56, 88, 56, 46, 5, 3)   # Center main stem
 
-    # 4. ORGANIC CANOPY (Irregular overlapping foliage lobes + Sky-holes)
-    # Instead of uniform circles, we use an asymmetrical scaffold of organic lobes:
-    # 7 distinct lobes with varying radii and eccentricities
-    foliage_lobes = [
-        # (center_x, center_y, radius_x, radius_y, layer: 0=back, 1=mid, 2=front)
-        (78, 48, 22, 18, 0),  # Right rear canopy mass
-        (34, 46, 20, 16, 0),  # Left rear canopy mass
-        (56, 28, 26, 20, 1),  # Top central crown
-        (84, 66, 18, 15, 1),  # Lower right drooping lobe
-        (26, 62, 19, 16, 1),  # Lower left spreading lobe
-        (46, 56, 24, 19, 2),  # Mid-left prominent front mass
-        (68, 62, 22, 18, 2),  # Mid-right front mass
+    # Secondary branch scaffold
+    draw_branch_limb(36, 64, 22, 52, 4, 2)   # Left lower branch
+    draw_branch_limb(36, 64, 30, 42, 3, 2)   # Left upper branch
+    draw_branch_limb(76, 62, 90, 50, 4, 2)   # Right lower branch
+    draw_branch_limb(76, 62, 72, 42, 3, 2)   # Right upper branch
+    draw_branch_limb(56, 46, 48, 30, 3, 2)   # Center left twig
+    draw_branch_limb(56, 46, 64, 30, 3, 2)   # Center right twig
+
+    # 5. FRONT FOLIAGE MASSES - Placed on branch terminals (Branches -> Foliage)
+    front_lobes = [
+        (24, 52, 17, 14),   # Left terminal mass
+        (88, 52, 18, 15),   # Right terminal mass
+        (56, 24, 20, 15),   # Top crown mass
+        (20, 64, 14, 12),   # Lower left droop
+        (92, 64, 14, 12),   # Lower right droop
+        (40, 42, 15, 12),   # Mid-left cluster
+        (72, 42, 15, 12),   # Mid-right cluster
     ]
-
-    # Render each lobe with organic edge noise and directional shading
-    for cx, cy, rx, ry, layer in foliage_lobes:
+    for cx, cy, rx, ry in front_lobes:
         for y in range(cy - ry - 2, cy + ry + 3):
             for x in range(cx - rx - 2, cx + rx + 3):
-                # Normalized distance with angular irregularity
+                # Under-canopy trunk window: keep primary boughs visible between (50..62, 68..90)
+                if 50 <= x <= 62 and 68 <= y <= 90:
+                    continue
                 dx = (x - cx) / float(rx)
                 dy = (y - cy) / float(ry)
-                angle = math.atan2(dy, dx)
-                # Modulate radius with harmonic noise to break perfect roundness
-                r_mod = 1.0 + 0.12 * math.sin(angle * 5.0) + 0.08 * math.cos(angle * 3.0)
-                dist = (dx * dx + dy * dy) ** 0.5 / r_mod
-
-                if dist <= 1.0:
-                    # Directional sunlight dot product with top-left vector (-0.7, -0.7)
+                ang = math.atan2(dy, dx)
+                rmod = 1.0 + 0.10 * math.sin(ang * 4.0) + 0.08 * math.cos(ang * 3.0)
+                if (dx * dx + dy * dy) ** 0.5 / rmod <= 1.0:
                     light = - (dx * 0.707 + dy * 0.707)
-
-                    # Layer depth modulation: rear lobes are slightly darker
-                    if layer == 0:
-                        light -= 0.20
-
-                    if light > 0.42:
+                    if light > 0.40:
                         col = PALETTE_FOLIAGE["hi_sun"]
-                    elif light > 0.12:
+                    elif light > 0.10:
                         col = PALETTE_FOLIAGE["hi_soft"]
-                    elif light > -0.28:
+                    elif light > -0.30:
                         col = PALETTE_FOLIAGE["body"]
                     elif light > -0.65:
                         col = PALETTE_FOLIAGE["shadow"]
                     else:
                         col = PALETTE_FOLIAGE["crevice"]
+                    d_sp.point((x, y), fill=col)
 
-                    # Edge perimeter ink
-                    if dist >= 0.88:
-                        col = PALETTE_FOLIAGE["crevice"]
-
-                    # Blend with existing pixel (preserve branch if already drawn in front)
-                    existing = sprite.getpixel((x, y))
-                    if existing[3] == 0 or layer >= 1:
-                        d_sp.point((x, y), fill=col)
-
-    # 5. CARVE NATURAL SKY-HOLES / NEGATIVE SPACE BREAKS
+    # 6. CARVE NATURAL SKY-HOLES / NEGATIVE SPACE BREAKS
     # Real canopies have internal gaps where light filters through
     sky_breaks = [
-        # (center_x, center_y, radius)
-        (48, 42, 2),  # Between top crown and left bough
-        (49, 43, 1),
-        (64, 44, 2),  # Between top crown and right bough
-        (65, 45, 1),
-        (38, 72, 2),  # Under lower left drooping lobe
-        (76, 76, 2),  # Under lower right drooping lobe
+        (48, 38, 2),  # Between top crown and left bough
+        (64, 38, 2),  # Between top crown and right bough
+        (36, 70, 2),  # Under lower left drooping lobe
+        (76, 72, 2),  # Under lower right drooping lobe
+        (56, 42, 1),  # Center crown break
     ]
     for sx, sy, sr in sky_breaks:
         for gy in range(sy - sr, sy + sr + 1):
@@ -232,18 +233,22 @@ def generate_anatomical_oak_tree() -> Dict[str, Image.Image]:
                 if (gx - sx) ** 2 + (gy - sy) ** 2 <= sr ** 2:
                     d_sp.point((gx, gy), fill=(0, 0, 0, 0))
 
-    # 6. RE-EMPHASIZE VISIBLE WOOD BRANCHES PEEKING THROUGH CANOPY
-    # Where foliage naturally parts, show secondary branch limbs
-    visible_twigs = [
-        # (x, y, col)
-        (47, 68, PALETTE_BARK["hi"]),
-        (48, 69, PALETTE_BARK["base"]),
-        (48, 70, PALETTE_BARK["shadow"]),
-        (65, 72, PALETTE_BARK["base"]),
-        (66, 73, PALETTE_BARK["shadow"]),
+    # 7. RE-EMPHASIZE SUNLIT BOUGH RIDGES WHERE BRANCHES WEAVE BETWEEN LOBES
+    visible_boughs = [
+        # Left bough sunlit rim
+        (51, 88, PALETTE_BARK["hi"]), (50, 86, PALETTE_BARK["hi"]),
+        (48, 84, PALETTE_BARK["hi"]), (45, 80, PALETTE_BARK["hi"]),
+        (42, 76, PALETTE_BARK["hi"]), (39, 72, PALETTE_BARK["hi"]),
+        # Right bough sunlit rim
+        (60, 88, PALETTE_BARK["hi"]), (62, 86, PALETTE_BARK["hi"]),
+        (66, 82, PALETTE_BARK["hi"]), (70, 78, PALETTE_BARK["hi"]),
+        (74, 74, PALETTE_BARK["hi"]),
+        # Center trunk ascent
+        (55, 84, PALETTE_BARK["base"]), (56, 80, PALETTE_BARK["base"]),
+        (55, 76, PALETTE_BARK["base"]), (56, 72, PALETTE_BARK["hi"]),
     ]
-    for wx, wy, wcol in visible_twigs:
-        d_sp.point((wx, wy), fill=wcol)
+    for bx, by, bcol in visible_boughs:
+        d_sp.point((bx, by), fill=bcol)
 
     return {"sprite": sprite, "shadow": shadow}
 
