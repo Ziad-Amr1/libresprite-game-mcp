@@ -94,3 +94,32 @@ def test_turnaround_and_walk_strips():
 
     turnaround = build_4direction_turnaround(size=32)
     assert turnaround.size == (128, 32)
+
+
+def test_reference_adventurer_reconstruction():
+    from libresprite_game_mcp.generators.top_down_character_engine import (
+        render_reference_adventurer_frame,
+        build_reference_adventurer_sheet,
+    )
+    # Test 48x64 frame metric
+    f_down = render_reference_adventurer_frame("down", action="walk", frame=0, frame_w=48, frame_h=64)
+    assert f_down["composite"].size == (48, 64)
+    assert f_down["sprite"].size == (48, 64)
+    assert f_down["shadow"].size == (48, 64)
+
+    # Test Ground Contact baseline around y=44..47
+    sprite = f_down["sprite"]
+    bbox = sprite.getbbox()
+    assert bbox is not None
+    assert 42 <= bbox[3] <= 48
+
+    # Test Mirror Symmetry Trick for West direction
+    f_east = render_reference_adventurer_frame("east", action="walk", frame=2, frame_w=48, frame_h=64)
+    f_west = render_reference_adventurer_frame("west", action="walk", frame=2, frame_w=48, frame_h=64)
+    mirrored_east = ImageOps.mirror(f_east["sprite"])
+    assert list(f_west["sprite"].tobytes()) == list(mirrored_east.tobytes())
+
+    # Test 8-frame sheet generation (8 cols x 4 rows = 384x256)
+    sheet = build_reference_adventurer_sheet(action="walk", frame_w=48, frame_h=64)
+    assert sheet.size == (384, 256)
+    assert sheet.mode == "RGBA"

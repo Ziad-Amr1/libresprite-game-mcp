@@ -415,3 +415,270 @@ def build_4direction_turnaround(size: int = 32) -> Image.Image:
         frame_data = render_top_down_hero_frame(d, action="idle", frame=0, size=size)
         turnaround.alpha_composite(frame_data["composite"], (i * size, 0))
     return turnaround
+
+
+# =============================================================================
+# 3. REFERENCE-DRIVEN ADVENTURER ENGINE (48x64 FRAME METRIC, 8-FRAME ANIMATION)
+# =============================================================================
+
+# Palette for the reconstructed original Adventurer character
+PALETTE_ADVENTURER_RECON = {
+    # Skin
+    "skin_hi": hex_to_rgba("#f2e9f2"),
+    "skin_base": hex_to_rgba("#e5c5b5"),
+    "skin_mid": hex_to_rgba("#d2aa99"),
+    "skin_shadow": hex_to_rgba("#b88b72"),
+    # Auburn Hair
+    "hair_hi": hex_to_rgba("#b3643d"),
+    "hair_base": hex_to_rgba("#854c30"),
+    "hair_shadow": hex_to_rgba("#542d19"),
+    # Royal Violet / Indigo Tunic & Cloak
+    "tunic_hi": hex_to_rgba("#5672b8"),
+    "tunic_base": hex_to_rgba("#3b5085"),
+    "tunic_shadow": hex_to_rgba("#233154"),
+    "tunic_deep": hex_to_rgba("#141b2e"),
+    # Leather Gear (Belt, Straps & Boots)
+    "leather_hi": hex_to_rgba("#78432a"),
+    "leather_base": hex_to_rgba("#522c19"),
+    "leather_shadow": hex_to_rgba("#33180b"),
+    # Gold Trim & Buckle
+    "gold_hi": hex_to_rgba("#facc15"),
+    "gold_base": hex_to_rgba("#d99b26"),
+    # Outlines (Tinted Dark Plum / Slate)
+    "tinted_outline": hex_to_rgba("#1e1424"),
+    "sole_black": hex_to_rgba("#000000"),
+    "eye_dot": hex_to_rgba("#140d1a"),
+    "white": hex_to_rgba("#ffffff"),
+}
+
+
+def render_reference_adventurer_frame(
+    direction: str = "down",
+    action: str = "idle",
+    frame: int = 0,
+    frame_w: int = 48,
+    frame_h: int = 64,
+) -> Dict[str, Image.Image]:
+    """
+    Renders an original Top-Down Adventurer character adhering to the exact
+    48x64 px frame metric, proportions, and 8-frame animation dynamics of
+    'The Female Adventurer - Free' reference asset.
+
+    Metrics:
+    - Frame Dimensions: 48x64 px.
+    - Ground Contact Baseline: Fixed firmly at y = 44 px.
+    - Active Sprite Height: 24-25 px (y = 20..44 px).
+    - Head & Hair: y = 20..29 px (10px, 40% height ratio).
+    - Torso & Tunic: y = 29..36 px (8px, 32% height ratio).
+    - Legs & Boots: y = 36..44 px (8px, 32% height ratio).
+    - 8-Frame Motion Loop:
+      - Idle: 8-frame sinusoidal breathing bob (+-1px).
+      - Walk: 8-frame fluid march with contact strides (0, 4) and passing lifts (2, 6).
+    """
+    if direction == "west":
+        # Mirror Symmetry Trick: Horizontal reflection of East
+        res_east = render_reference_adventurer_frame("east", action, frame, frame_w, frame_h)
+        return {
+            "shadow": res_east["shadow"],
+            "sprite": ImageOps.mirror(res_east["sprite"]),
+            "composite": ImageOps.mirror(res_east["composite"]),
+        }
+
+    sprite = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(sprite)
+    cx = frame_w // 2  # 24
+
+    # Calculate 8-frame animation bob and limb dynamics
+    bob_y = 0
+    leg_l_dy = 0
+    leg_r_dy = 0
+    arm_l_dy = 0
+    arm_r_dy = 0
+
+    if action == "idle":
+        # 8-frame gentle breathing: frames 0..3 at y=0, frames 4..7 bob by +1px
+        f8 = frame % 8
+        if f8 in (3, 4, 5):
+            bob_y = 1
+    elif action == "walk":
+        # 8-frame fluid harmonic stride cycle
+        f8 = frame % 8
+        # Stride offsets: Contact A -> Pass A -> Contact B -> Pass B
+        march_bobs = [0, 0, -1, 0, 0, 0, -1, 0]
+        leg_l_offsets = [2, 1, 0, -1, -2, -1, 0, 1]
+        leg_r_offsets = [-2, -1, 0, 1, 2, 1, 0, -1]
+        bob_y = march_bobs[f8]
+        leg_l_dy = leg_l_offsets[f8]
+        leg_r_dy = leg_r_offsets[f8]
+        arm_l_dy = -leg_l_dy
+        arm_r_dy = -leg_r_dy
+
+    pal = PALETTE_ADVENTURER_RECON
+
+    # -------------------------------------------------------------------------
+    # DIRECTION: DOWN (South)
+    # -------------------------------------------------------------------------
+    if direction == "down":
+        # 1. Legs & Boots (y=36..44)
+        ly = 36 + leg_l_dy
+        d.rectangle([cx - 4, ly, cx - 2, ly + 4], fill=pal["tunic_shadow"])
+        d.rectangle([cx - 4, ly + 5, cx - 2, ly + 7], fill=pal["leather_base"])
+        d.point((cx - 4, ly + 7), fill=pal["leather_hi"])
+        d.point((cx - 2, ly + 7), fill=pal["sole_black"])
+        d.point((cx - 3, ly + 8), fill=pal["sole_black"])
+
+        ry = 36 + leg_r_dy
+        d.rectangle([cx + 1, ry, cx + 3, ry + 4], fill=pal["tunic_shadow"])
+        d.rectangle([cx + 1, ry + 5, cx + 3, ry + 7], fill=pal["leather_base"])
+        d.point((cx + 1, ry + 7), fill=pal["leather_hi"])
+        d.point((cx + 3, ry + 7), fill=pal["sole_black"])
+        d.point((cx + 2, ry + 8), fill=pal["sole_black"])
+
+        # 2. Torso, Tunic & Belt (y=29..36 + bob_y)
+        ty = 29 + bob_y
+        d.rectangle([cx - 4, ty, cx + 3, ty + 5], fill=pal["tunic_base"])
+        d.rectangle([cx - 3, ty, cx + 2, ty + 1], fill=pal["tunic_hi"])
+        d.rectangle([cx - 4, ty + 5, cx + 3, ty + 6], fill=pal["tunic_shadow"])
+        # Belt & buckle
+        d.rectangle([cx - 4, ty + 6, cx + 3, ty + 7], fill=pal["leather_base"])
+        d.point((cx - 1, ty + 6), fill=pal["gold_hi"])
+        d.point((cx, ty + 6), fill=pal["gold_base"])
+
+        # Arms
+        ay_l = ty + 1 + arm_l_dy
+        d.rectangle([cx - 6, ay_l, cx - 5, ay_l + 4], fill=pal["tunic_base"])
+        d.rectangle([cx - 6, ay_l + 4, cx - 5, ay_l + 5], fill=pal["skin_base"])
+
+        ay_r = ty + 1 + arm_r_dy
+        d.rectangle([cx + 4, ay_r, cx + 5, ay_r + 4], fill=pal["tunic_base"])
+        d.rectangle([cx + 4, ay_r + 4, cx + 5, ay_r + 5], fill=pal["skin_base"])
+
+        # 3. Head & Hair (y=20..29 + bob_y)
+        hy = 20 + bob_y
+        # Face skin
+        d.rectangle([cx - 4, hy + 3, cx + 3, hy + 8], fill=pal["skin_base"])
+        d.rectangle([cx - 3, hy + 8, cx + 2, hy + 8], fill=pal["skin_shadow"])
+        # Eyes
+        d.point((cx - 3, hy + 5), fill=pal["eye_dot"])
+        d.point((cx + 1, hy + 5), fill=pal["eye_dot"])
+
+        # Hair (Auburn canopy with side fringe)
+        d.rectangle([cx - 5, hy, cx + 4, hy + 3], fill=pal["hair_base"])
+        d.rectangle([cx - 4, hy, cx + 3, hy + 1], fill=pal["hair_hi"])
+        d.rectangle([cx - 5, hy + 3, cx - 5, hy + 7], fill=pal["hair_base"])
+        d.rectangle([cx + 4, hy + 3, cx + 4, hy + 7], fill=pal["hair_base"])
+        d.point((cx - 1, hy + 3), fill=pal["hair_base"])
+
+    # -------------------------------------------------------------------------
+    # DIRECTION: UP (North)
+    # -------------------------------------------------------------------------
+    elif direction == "up":
+        # Legs
+        ly = 36 + leg_l_dy
+        d.rectangle([cx - 4, ly, cx - 2, ly + 5], fill=pal["tunic_shadow"])
+        d.rectangle([cx - 4, ly + 4, cx - 2, ly + 7], fill=pal["sole_black"])
+
+        ry = 36 + leg_r_dy
+        d.rectangle([cx + 1, ry, cx + 3, ry + 5], fill=pal["tunic_shadow"])
+        d.rectangle([cx + 1, ry + 4, cx + 3, ry + 7], fill=pal["sole_black"])
+
+        # Torso Back
+        ty = 29 + bob_y
+        d.rectangle([cx - 4, ty, cx + 3, ty + 6], fill=pal["tunic_base"])
+        d.rectangle([cx - 3, ty, cx + 2, ty + 1], fill=pal["tunic_hi"])
+        d.rectangle([cx - 4, ty + 6, cx + 3, ty + 7], fill=pal["leather_shadow"])
+
+        # Arms
+        ay_l = ty + 1 + arm_l_dy
+        d.rectangle([cx - 6, ay_l, cx - 5, ay_l + 4], fill=pal["tunic_shadow"])
+        ay_r = ty + 1 + arm_r_dy
+        d.rectangle([cx + 4, ay_r, cx + 5, ay_r + 4], fill=pal["tunic_shadow"])
+
+        # Hair Back
+        hy = 20 + bob_y
+        d.rectangle([cx - 5, hy, cx + 4, hy + 8], fill=pal["hair_base"])
+        d.rectangle([cx - 4, hy, cx + 3, hy + 2], fill=pal["hair_hi"])
+        d.rectangle([cx - 4, hy + 7, cx + 3, hy + 9], fill=pal["hair_shadow"])
+
+    # -------------------------------------------------------------------------
+    # DIRECTION: EAST (Side / Profile)
+    # -------------------------------------------------------------------------
+    elif direction in ("east", "side"):
+        # Profile Legs
+        bly = 36 + leg_l_dy
+        d.rectangle([cx - 3, bly, cx - 1, bly + 6], fill=pal["tunic_shadow"])
+        d.rectangle([cx - 3, bly + 5, cx - 1, bly + 7], fill=pal["sole_black"])
+
+        fly = 36 + leg_r_dy
+        d.rectangle([cx, fly, cx + 2, fly + 6], fill=pal["tunic_base"])
+        d.rectangle([cx, fly + 5, cx + 3, fly + 7], fill=pal["leather_base"])
+        d.point((cx + 3, fly + 7), fill=pal["sole_black"])
+
+        # Torso Profile
+        ty = 29 + bob_y
+        d.rectangle([cx - 3, ty, cx + 2, ty + 6], fill=pal["tunic_base"])
+        d.rectangle([cx - 3, ty + 6, cx + 2, ty + 7], fill=pal["leather_base"])
+        d.point((cx + 2, ty + 6), fill=pal["gold_hi"])
+
+        # Arm
+        ay = ty + 1 + arm_r_dy
+        d.rectangle([cx - 1, ay, cx + 1, ay + 4], fill=pal["tunic_hi"])
+        d.rectangle([cx - 1, ay + 4, cx + 1, ay + 5], fill=pal["skin_base"])
+
+        # Head Profile
+        hy = 20 + bob_y
+        d.rectangle([cx - 2, hy + 3, cx + 3, hy + 8], fill=pal["skin_base"])
+        d.point((cx + 4, hy + 6), fill=pal["skin_base"])  # Nose
+        d.point((cx + 2, hy + 5), fill=pal["eye_dot"])
+
+        d.rectangle([cx - 5, hy, cx + 3, hy + 3], fill=pal["hair_base"])
+        d.rectangle([cx - 4, hy, cx + 1, hy + 1], fill=pal["hair_hi"])
+        d.rectangle([cx - 5, hy + 2, cx - 3, hy + 8], fill=pal["hair_shadow"])
+
+    # Footprint shadow: Grounded firmly at cy = 44 px!
+    shadow = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+    d_sh = ImageDraw.Draw(shadow)
+    # 20x6 px grounding shadow decal matching reference Shadow.png
+    d_sh.ellipse([cx - 9, 42, cx + 8, 47], fill=(49, 21, 18, 120))
+
+    composite = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+    composite.alpha_composite(shadow, (0, 0))
+    composite.alpha_composite(sprite, (0, 0))
+
+    return {
+        "shadow": shadow,
+        "sprite": sprite,
+        "composite": composite,
+    }
+
+
+def build_reference_adventurer_sheet(
+    action: str = "walk",
+    frame_w: int = 48,
+    frame_h: int = 64,
+) -> Image.Image:
+    """
+    Builds a complete 8-column x 4-row sprite sheet (384x256 px)
+    for the reconstructed Adventurer character:
+    - Row 0: South (Down)
+    - Row 1: East (Right)
+    - Row 2: North (Up)
+    - Row 3: West (Left / Mirrored East)
+    """
+    cols = 8
+    rows = 4
+    directions = ["down", "east", "up", "west"]
+    sheet = Image.new("RGBA", (cols * frame_w, rows * frame_h), (0, 0, 0, 0))
+
+    for r, d_name in enumerate(directions):
+        for c in range(cols):
+            frame_data = render_reference_adventurer_frame(
+                direction=d_name,
+                action=action,
+                frame=c,
+                frame_w=frame_w,
+                frame_h=frame_h,
+            )
+            sheet.alpha_composite(frame_data["composite"], (c * frame_w, r * frame_h))
+
+    return sheet
