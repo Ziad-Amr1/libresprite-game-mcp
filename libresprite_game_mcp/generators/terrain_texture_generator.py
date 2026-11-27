@@ -107,7 +107,7 @@ def to_grayscale_rgba(image: Image.Image) -> Image.Image:
     Each pixel's RGB is replaced with its perceived luminance Y.
     """
     gray_img = Image.new("RGBA", image.size)
-    src_pixels = image.getdata()
+    src_pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
     gray_pixels = []
     for p in src_pixels:
         if len(p) == 4:

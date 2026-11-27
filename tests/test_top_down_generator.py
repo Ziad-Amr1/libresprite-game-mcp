@@ -33,6 +33,10 @@ from libresprite_game_mcp.generators.top_down_generator import (
     generate_village_expansion_diorama,
     generate_village_expansion_showcase,
 )
+
+
+def _get_pixels(img: Image.Image):
+    return img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata()
 from libresprite_game_mcp.core.dispatcher import ProductionToolDispatcher, MockToolDispatcher
 from libresprite_game_mcp.server import create_top_down_village_prop
 
@@ -61,7 +65,7 @@ def test_blacksmith_anvil_generation():
     assert shadow.mode == "RGBA"
 
     # Check shadow has warm umber alpha ~120
-    shadow_data = list(shadow.getdata())
+    shadow_data = list(_get_pixels(shadow))
     colored_pixels = [p for p in shadow_data if p[3] > 0]
     assert len(colored_pixels) > 0
     sample_pixel = colored_pixels[0]
@@ -79,8 +83,8 @@ def test_water_well_generation():
     assert shadow.size == (64, 64)
 
     # Check non-empty pixels in prop and shadow
-    prop_pixels = [p for p in prop.getdata() if p[3] > 0]
-    shadow_pixels = [p for p in shadow.getdata() if p[3] > 0]
+    prop_pixels = [p for p in _get_pixels(prop) if p[3] > 0]
+    shadow_pixels = [p for p in _get_pixels(shadow) if p[3] > 0]
     assert len(prop_pixels) > 200
     assert len(shadow_pixels) > 100
 
@@ -91,7 +95,7 @@ def test_market_cart_generation():
     assert prop.size == (64, 64)
     assert shadow.size == (64, 64)
 
-    prop_pixels = [p for p in prop.getdata() if p[3] > 0]
+    prop_pixels = [p for p in _get_pixels(prop) if p[3] > 0]
     assert len(prop_pixels) > 200
 
 
@@ -101,7 +105,7 @@ def test_notice_board_generation():
     assert prop.size == (32, 32)
     assert shadow.size == (32, 32)
 
-    prop_pixels = [p for p in prop.getdata() if p[3] > 0]
+    prop_pixels = [p for p in _get_pixels(prop) if p[3] > 0]
     assert len(prop_pixels) > 50
 
 
@@ -111,7 +115,7 @@ def test_autumn_golden_oak_generation():
     assert prop.size == (64, 64)
     assert shadow.size == (64, 64)
 
-    prop_pixels = [p for p in prop.getdata() if p[3] > 0]
+    prop_pixels = [p for p in _get_pixels(prop) if p[3] > 0]
     assert len(prop_pixels) > 300
 
 
@@ -121,7 +125,7 @@ def test_berry_bush_generation():
     assert prop.size == (32, 32)
     assert shadow.size == (32, 32)
 
-    prop_pixels = [p for p in prop.getdata() if p[3] > 0]
+    prop_pixels = [p for p in _get_pixels(prop) if p[3] > 0]
     assert len(prop_pixels) > 50
 
 

@@ -85,7 +85,7 @@ def test_tile_base_dominance_and_dimensions():
             assert tile.size == (32, 32)
             assert tile.mode == "RGBA"
 
-            pixels = list(tile.getdata())
+            pixels = list(tile.get_flattened_data() if hasattr(tile, "get_flattened_data") else tile.getdata())
             assert len(pixels) == 1024
 
             base_count = sum(1 for p in pixels if p == base_color)
@@ -121,7 +121,8 @@ def test_build_four_season_tiled_meadows():
         m = build_tiled_meadow(s_name, cols=4, rows=4, size=32)
         assert m.size == (128, 128)
         gray = to_grayscale_rgba(m)
-        avg_y = sum(p[0] for p in gray.getdata()) / (128 * 128)
+        gray_data = gray.get_flattened_data() if hasattr(gray, "get_flattened_data") else gray.getdata()
+        avg_y = sum(p[0] for p in gray_data) / (128 * 128)
         meadow_avgs[s_name] = avg_y
 
     ref_y = meadow_avgs["summer"]

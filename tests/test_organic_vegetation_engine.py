@@ -191,3 +191,23 @@ def test_build_tree_comparison_sheet(tmp_organic_ws: Path):
     assert out_file.exists()
     assert sheet.size == (760, 660)
     assert sheet.mode == "RGBA"
+
+
+def test_build_master_adventure_environment(tmp_organic_ws: Path):
+    """Verifies master top-down adventure environment scene generation."""
+    from libresprite_game_mcp.generators.master_adventure_environment import (
+        build_master_adventure_environment,
+    )
+    out_file = tmp_organic_ws / "master_env_test.png"
+    scene = build_master_adventure_environment(out_file)
+    assert out_file.exists()
+    assert scene.size == (384, 288)
+    assert scene.mode == "RGBA"
+
+    zoom2_file = tmp_organic_ws / "master_env_test_2x.png"
+    assert zoom2_file.exists()
+    assert Image.open(zoom2_file).size == (768, 576)
+
+    zoom4_file = tmp_organic_ws / "master_env_test_4x.png"
+    assert zoom4_file.exists()
+    assert Image.open(zoom4_file).size == (1536, 1152)

@@ -25,6 +25,10 @@ from libresprite_game_mcp.generators.validation_asset_generator import (
 from libresprite_game_mcp.generators.terrain_texture_generator import get_luminance
 
 
+def _get_pixels(img: Image.Image):
+    return img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata()
+
+
 @pytest.fixture
 def tmp_eval_workspace(tmp_path: Path) -> Path:
     ws = tmp_path / "eval_ws"
@@ -42,7 +46,7 @@ def test_new_grass_tile_conformance():
     assert tile.size == (32, 32)
     assert tile.mode == "RGBA"
 
-    pixels = list(tile.getdata())
+    pixels = list(_get_pixels(tile))
     base_color = (114, 117, 27, 255)  # #72751b
     base_count = sum(1 for p in pixels if p == base_color)
     base_pct = base_count / 1024.0
@@ -64,7 +68,7 @@ def test_new_stone_tile_conformance():
     assert tile.size == (32, 32)
     assert tile.mode == "RGBA"
 
-    pixels = list(tile.getdata())
+    pixels = list(_get_pixels(tile))
     lums = [get_luminance(p[:3]) for p in pixels if p[3] > 0]
 
     # Rule 34 & 36: Mortar (Y=94), Base (Y=132), Specular Glint (Y=149)
@@ -79,7 +83,7 @@ def test_new_ground_plant_conformance():
     assert tile.size == (32, 32)
     assert tile.mode == "RGBA"
 
-    opaque_pixels = [p for p in tile.getdata() if p[3] > 0]
+    opaque_pixels = [p for p in _get_pixels(tile) if p[3] > 0]
     assert len(opaque_pixels) > 30, "Ground plant must have substantial opaque foliage"
 
     lums = [get_luminance(p[:3]) for p in opaque_pixels]
@@ -97,7 +101,7 @@ def test_new_bush_conformance():
     assert bush.size == (48, 48)
     assert bush.mode == "RGBA"
 
-    opaque = [p for p in bush.getdata() if p[3] > 0]
+    opaque = [p for p in _get_pixels(bush) if p[3] > 0]
     assert len(opaque) > 300, "Bush must have dense spherical foliage volume"
 
     lums = [get_luminance(p[:3]) for p in opaque]
@@ -111,7 +115,7 @@ def test_new_tree_conformance():
     assert tree.size == (96, 96)
     assert tree.mode == "RGBA"
 
-    opaque = [p for p in tree.getdata() if p[3] > 0]
+    opaque = [p for p in _get_pixels(tree) if p[3] > 0]
     assert len(opaque) > 1500, "Tree must have large multi-lobe canopy and trunk"
 
     # Rule 41: Ash-bark trunk values present

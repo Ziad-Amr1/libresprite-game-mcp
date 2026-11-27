@@ -40,7 +40,6 @@ from libresprite_game_mcp.generators.item_generator import (
     build_animated_pot_break_project,
 )
 from libresprite_game_mcp.models.schemas import CharacterBlueprint
-from libresprite_game_mcp.qa.validator import AssetValidator
 
 
 class ExecutionMode(str, Enum):
@@ -1164,6 +1163,7 @@ def _prod_validate_asset(params: Dict[str, Any], workspace: Path) -> Dict[str, A
         exp_tuple = None
 
     palette = params.get("palette_name")
+    from libresprite_game_mcp.qa.validator import AssetValidator
     validator = AssetValidator(
         palette=palette,
         expected_size=exp_tuple,
