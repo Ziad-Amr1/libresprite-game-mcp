@@ -324,6 +324,124 @@ def generate_transition_corner_inner_nw(size: int = 32) -> Image.Image:
     return img
 
 
+def generate_transition_corner_outer_ne(size: int = 32) -> Image.Image:
+    """Outer convex Top-Right corner: Grass in NE quadrant, dirt elsewhere."""
+    img = Image.new("RGBA", (size, size), PALETTE_DIRT["base"])
+    d = ImageDraw.Draw(img)
+
+    d.rectangle([16, 0, size - 1, 16], fill=PALETTE_GRASS["base"])
+    for x in range(16, size):
+        d.point((x, 17), fill=PALETTE_DIRT["shadow"])
+    for y in range(17):
+        d.point((15, y), fill=PALETTE_DIRT["shadow"])
+
+    for fx in [17, 21, 25, 29]:
+        img.putpixel((fx, 17), PALETTE_GRASS["hi_soft"])
+        img.putpixel((fx, 18), PALETTE_DIRT["shadow"])
+    for fy in [3, 7, 11, 15]:
+        img.putpixel((15, fy), PALETTE_GRASS["hi_soft"])
+
+    return img
+
+
+def generate_transition_corner_outer_sw(size: int = 32) -> Image.Image:
+    """Outer convex Bottom-Left corner: Grass in SW quadrant, dirt elsewhere."""
+    img = Image.new("RGBA", (size, size), PALETTE_DIRT["base"])
+    d = ImageDraw.Draw(img)
+
+    d.rectangle([0, 16, 16, size - 1], fill=PALETTE_GRASS["base"])
+    for x in range(17):
+        d.point((x, 15), fill=PALETTE_DIRT["shadow"])
+    for y in range(16, size):
+        d.point((17, y), fill=PALETTE_DIRT["shadow"])
+
+    for fx in [3, 7, 11, 15]:
+        img.putpixel((fx, 15), PALETTE_GRASS["hi_tip"])
+    for fy in [17, 21, 25, 29]:
+        img.putpixel((17, fy), PALETTE_GRASS["hi_soft"])
+        img.putpixel((18, fy), PALETTE_DIRT["shadow"])
+
+    return img
+
+
+def generate_transition_corner_outer_se(size: int = 32) -> Image.Image:
+    """Outer convex Bottom-Right corner: Grass in SE quadrant, dirt elsewhere."""
+    img = Image.new("RGBA", (size, size), PALETTE_DIRT["base"])
+    d = ImageDraw.Draw(img)
+
+    d.rectangle([16, 16, size - 1, size - 1], fill=PALETTE_GRASS["base"])
+    for x in range(16, size):
+        d.point((x, 15), fill=PALETTE_DIRT["shadow"])
+    for y in range(16, size):
+        d.point((15, y), fill=PALETTE_DIRT["shadow"])
+
+    for fx in [17, 21, 25, 29]:
+        img.putpixel((fx, 15), PALETTE_GRASS["hi_tip"])
+    for fy in [17, 21, 25, 29]:
+        img.putpixel((15, fy), PALETTE_GRASS["hi_soft"])
+
+    return img
+
+
+def generate_transition_corner_inner_ne(size: int = 32) -> Image.Image:
+    """Inner concave corner: Dirt pocket in NE quadrant (x=16..31, y=0..15)."""
+    img = Image.new("RGBA", (size, size), PALETTE_GRASS["base"])
+    d = ImageDraw.Draw(img)
+
+    d.rectangle([16, 0, size - 1, 15], fill=PALETTE_DIRT["base"])
+    for x in range(16, size):
+        d.point((x, 15), fill=PALETTE_DIRT["shadow"])
+    for y in range(16):
+        d.point((16, y), fill=PALETTE_DIRT["shadow"])
+
+    for fx in [19, 23, 27]:
+        img.putpixel((fx, 14), PALETTE_GRASS["hi_soft"])
+    for fy in [3, 7, 11]:
+        img.putpixel((17, fy), PALETTE_GRASS["hi_soft"])
+
+    return img
+
+
+def generate_transition_corner_inner_sw(size: int = 32) -> Image.Image:
+    """Inner concave corner: Dirt pocket in SW quadrant (x=0..15, y=16..31)."""
+    img = Image.new("RGBA", (size, size), PALETTE_GRASS["base"])
+    d = ImageDraw.Draw(img)
+
+    d.rectangle([0, 16, 15, size - 1], fill=PALETTE_DIRT["base"])
+    for x in range(16):
+        d.point((x, 16), fill=PALETTE_DIRT["shadow"])
+    for y in range(16, size):
+        d.point((15, y), fill=PALETTE_DIRT["shadow"])
+
+    for fx in [3, 7, 11]:
+        img.putpixel((fx, 17), PALETTE_GRASS["hi_soft"])
+        img.putpixel((fx, 18), PALETTE_DIRT["shadow"])
+    for fy in [19, 23, 27]:
+        img.putpixel((14, fy), PALETTE_GRASS["hi_soft"])
+
+    return img
+
+
+def generate_transition_corner_inner_se(size: int = 32) -> Image.Image:
+    """Inner concave corner: Dirt pocket in SE quadrant (x=16..31, y=16..31)."""
+    img = Image.new("RGBA", (size, size), PALETTE_GRASS["base"])
+    d = ImageDraw.Draw(img)
+
+    d.rectangle([16, 16, size - 1, size - 1], fill=PALETTE_DIRT["base"])
+    for x in range(16, size):
+        d.point((x, 16), fill=PALETTE_DIRT["shadow"])
+    for y in range(16, size):
+        d.point((16, y), fill=PALETTE_DIRT["shadow"])
+
+    for fx in [19, 23, 27]:
+        img.putpixel((fx, 17), PALETTE_GRASS["hi_soft"])
+        img.putpixel((fx, 18), PALETTE_DIRT["shadow"])
+    for fy in [19, 23, 27]:
+        img.putpixel((17, fy), PALETTE_GRASS["hi_soft"])
+
+    return img
+
+
 # =============================================================================
 # 3. COMPLETE TILED DEMONSTRATION WORKFLOWS
 # =============================================================================

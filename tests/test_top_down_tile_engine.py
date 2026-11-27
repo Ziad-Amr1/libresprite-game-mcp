@@ -99,6 +99,15 @@ def test_transition_lateral_edges():
 
 
 def test_transition_corners():
+    from libresprite_game_mcp.generators.top_down_tile_engine import (
+        generate_transition_corner_outer_ne,
+        generate_transition_corner_outer_sw,
+        generate_transition_corner_outer_se,
+        generate_transition_corner_inner_ne,
+        generate_transition_corner_inner_sw,
+        generate_transition_corner_inner_se,
+    )
+    # NW Outer and Inner
     corner_nw = generate_transition_corner_outer_nw(size=32)
     assert corner_nw.size == (32, 32)
     assert corner_nw.getpixel((2, 2)) == PALETTE_GRASS["base"]
@@ -108,6 +117,18 @@ def test_transition_corners():
     assert corner_in.size == (32, 32)
     assert corner_in.getpixel((2, 2)) == PALETTE_DIRT["base"]
     assert corner_in.getpixel((30, 30)) == PALETTE_GRASS["base"]
+
+    # All remaining outer corners
+    for fn in [generate_transition_corner_outer_ne, generate_transition_corner_outer_sw, generate_transition_corner_outer_se]:
+        t = fn(size=32)
+        assert t.size == (32, 32)
+        assert t.mode == "RGBA"
+
+    # All remaining inner corners
+    for fn in [generate_transition_corner_inner_ne, generate_transition_corner_inner_sw, generate_transition_corner_inner_se]:
+        t = fn(size=32)
+        assert t.size == (32, 32)
+        assert t.mode == "RGBA"
 
 
 def test_tiled_grids():

@@ -157,6 +157,77 @@ def generate_modular_canopy_tree() -> Dict[str, Image.Image]:
     return {"sprite": sprite, "shadow": shadow}
 
 
+def generate_conifer_pine_tree() -> Dict[str, Image.Image]:
+    """
+    Generates a columnar / conifer pine tree (40x64 px):
+    - Tiered triangular foliage silhouette providing vertical silhouette contrast.
+    - 3 overlapping canopy tiers with under-tier cast shadows.
+    - Central column trunk with flared base roots.
+    - Subtle footprint shadow grounded at base.
+    """
+    w, h = 40, 64
+    sprite = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d_sp = ImageDraw.Draw(sprite)
+    d_sh = ImageDraw.Draw(shadow)
+
+    cx, cy = 20, 56
+
+    # 1. Footprint Shadow
+    d_sh.ellipse([cx - 8, cy - 3, cx + 10, cy + 4], fill=SHADOW_DECAL_COLOR)
+    d_sh.ellipse([cx - 4, cy - 2, cx + 6, cy + 2], fill=SHADOW_CORE_COLOR)
+
+    # 2. Trunk & Roots (y=36..58)
+    # Roots flare
+    d_sp.polygon([(cx - 5, cy), (cx + 5, cy), (cx + 3, cy - 6), (cx - 3, cy - 6)], fill=PALETTE_BARK["shadow"])
+    # Main trunk
+    d_sp.rectangle([cx - 3, 36, cx + 2, cy - 6], fill=PALETTE_BARK["base"])
+    # Trunk highlight (left) and shadow (right)
+    for ty in range(36, cy - 2):
+        d_sp.point((cx - 3, ty), fill=PALETTE_BARK["hi"])
+        d_sp.point((cx + 2, ty), fill=PALETTE_BARK["shadow"])
+        d_sp.point((cx + 1, ty), fill=PALETTE_BARK["deep"])
+
+    # 3. Foliage Tiers (3 overlapping tiers: Bottom, Middle, Top)
+    tiers = [
+        # (apex_y, base_y, half_width, shadow_depth)
+        (32, 50, 17, 3),   # Bottom Tier (wide)
+        (18, 38, 13, 3),   # Middle Tier (medium)
+        (6, 24, 8, 2),     # Top Tier (pointed)
+    ]
+
+    for apex_y, base_y, hw, sh_d in tiers:
+        for ty in range(apex_y, base_y + 1):
+            progress = (ty - apex_y) / float(base_y - apex_y)
+            cur_w = max(1, int(round(progress * hw)))
+            for tx in range(cx - cur_w, cx + cur_w + 1):
+                norm_x = (tx - cx) / float(cur_w) if cur_w > 0 else 0
+                norm_y = (ty - apex_y) / float(base_y - apex_y)
+                light = - (norm_x * 0.75 + norm_y * 0.35)
+
+                if ty >= base_y - sh_d:
+                    col = PALETTE_FOLIAGE["crevice"] if norm_x > 0 else PALETTE_FOLIAGE["shadow"]
+                elif light > 0.35:
+                    col = PALETTE_FOLIAGE["hi_sun"]
+                elif light > 0.05:
+                    col = PALETTE_FOLIAGE["hi_soft"]
+                elif light > -0.30:
+                    col = PALETTE_FOLIAGE["body"]
+                else:
+                    col = PALETTE_FOLIAGE["shadow"]
+
+                d_sp.point((tx, ty), fill=col)
+
+        # Scalloped bottom fringe teeth
+        for i in range(-hw + 1, hw, 3):
+            tooth_x = cx + i
+            tooth_y = base_y + (1 if abs(i) % 2 == 1 else 2)
+            if 0 <= tooth_x < w and tooth_y < h:
+                d_sp.point((tooth_x, tooth_y), fill=PALETTE_FOLIAGE["shadow"])
+
+    return {"sprite": sprite, "shadow": shadow}
+
+
 # =============================================================================
 # 2. CHISELED ROCKS VIA THE 4-STEP BLOCKING TECHNIQUE
 # =============================================================================
