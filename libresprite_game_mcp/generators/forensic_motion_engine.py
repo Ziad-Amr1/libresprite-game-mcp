@@ -225,191 +225,26 @@ def render_forensic_male_idle(frame: int) -> Tuple[Image.Image, Image.Image, Ima
 
 
 # ==============================================================================
-# 2. CORRECTED HUMAN WALK ANIMATIONS (SINGLE-STANCE MECHANICS)
+# 2. CORRECTED HUMAN WALK ANIMATIONS (TASK 012 REFINED)
 # ==============================================================================
 
 def render_forensic_female_walk(frame: int) -> Tuple[Image.Image, Image.Image, Image.Image]:
     """
-    Renders Character A Walk Frame (8 frames) matching authentic human walk cycle:
-    - F0: Right Heel Contact (Right foot touches y=42, Left foot tucked at row 40)
-    - F1: Right Down / Compression (Weight accepted on Right foot at y=43, Left knee flexes)
-    - F2: Left Passing (Right foot supports at y=42, Left knee bends high, foot clears floor at y=40)
-    - F3: Right Push-off / Apex (Right toe thrusts, Left reaches forward, both at y=41, airborne apex)
-    - F4: Left Heel Contact (Left foot touches y=42, Right foot tucked at row 40)
-    - F5: Left Down / Compression (Weight accepted on Left foot at y=43, Right knee flexes)
-    - F6: Right Passing (Left foot supports at y=42, Right knee bends high, foot clears floor at y=40)
-    - F7: Left Push-off / Apex (Left toe thrusts, Right reaches forward, both at y=41, airborne apex)
+    Renders Character A Walk Frame (8 frames) using the Task 012 refined generator:
+    guarantees absolute waist/belt consistency, 0 vertical gaps, full buckle tracking,
+    and reference-accurate upper-body articulation (shoulder counter-rotation, arm swing,
+    head/hair inertia, and vertical compression/apex dynamics).
     """
-    f8 = frame % 8
-    m = copy.deepcopy(FEMALE_REST_MAP)
-    
-    bob_y = 1 if f8 in (1, 5) else (-1 if f8 in (3, 7) else 0)
-    new_m = {}
-    
-    # 1. Upper Body (Head, Hair, Circlet, Face, Torso, Shoulders): y=19..37
-    for y in range(19, 38):
-        if y in m:
-            ty = y + bob_y
-            if 0 <= ty < 64:
-                new_m[ty] = copy.deepcopy(m[y])
-                
-    # 2. Arm Coordination during stride
-    if f8 in (0, 1):
-        if 36 + bob_y in new_m:
-            new_m[36 + bob_y][19] = "SKIN_BASE"
-        if 37 + bob_y in new_m:
-            new_m[37 + bob_y][19] = "BLACK"
-    elif f8 in (4, 5):
-        if 36 + bob_y in new_m:
-            new_m[36 + bob_y][29] = "SKIN_BASE"
-        if 37 + bob_y in new_m:
-            new_m[37 + bob_y][29] = "BLACK"
-
-    # 3. Leg Mechanics — EXACT MATCH TO REFERENCE FORENSICS
-    if f8 == 0:  # Right Contact (y=42)
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 24: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {21: "BLACK", 22: "W_MID", 23: "BLACK", 25: "BLACK", 26: "W_HI", 27: "W_MID", 28: "BLACK"}
-        new_m[40] = {21: "BLACK", 22: "BLACK", 25: "BLACK", 26: "W_HI", 27: "W_MID", 28: "BLACK"}
-        new_m[41] = {25: "BLACK", 26: "STEEL_LOW", 27: "STEEL_HI", 28: "BLACK"}
-        new_m[42] = {25: "BLACK", 26: "BLACK", 27: "BLACK", 28: "BLACK"}
-        
-    elif f8 == 1:  # Right Down (Compression to y=43 on RIGHT foot only!)
-        new_m[38] = {21: "BLACK", 22: "W_SHADOW", 23: "W_MID", 24: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {21: "BLACK", 22: "BLACK", 24: "BLACK", 25: "W_HI", 26: "W_MID", 27: "BLACK"}
-        new_m[40] = {22: "BLACK", 23: "BLACK", 24: "BLACK", 25: "W_HI", 26: "W_MID", 27: "BLACK"}
-        new_m[41] = {25: "BLACK", 26: "STEEL_LOW", 27: "STEEL_HI", 28: "BLACK"}
-        new_m[42] = {25: "BLACK", 26: "STEEL_LOW", 27: "STEEL_HI", 28: "BLACK"}
-        new_m[43] = {25: "BLACK", 26: "BLACK", 27: "BLACK", 28: "BLACK"}
-        
-    elif f8 == 2:  # Left Passing (Right supports at y=42, Left foot tucked at y=40!)
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 25: "BLACK", 26: "W_HI", 27: "W_MID", 28: "BLACK"}
-        new_m[40] = {21: "BLACK", 22: "BLACK", 25: "BLACK", 26: "W_HI", 27: "W_MID", 28: "BLACK"}
-        new_m[41] = {25: "BLACK", 26: "STEEL_LOW", 27: "STEEL_HI", 28: "BLACK"}
-        new_m[42] = {25: "BLACK", 26: "BLACK", 27: "BLACK", 28: "BLACK"}
-        
-    elif f8 == 3:  # Right Push-off / Apex (Baseline at y=41, airborne!)
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 24: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 24: "BLACK", 25: "W_HI", 26: "W_MID", 27: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 25: "BLACK", 26: "W_HI", 27: "BLACK"}
-        new_m[41] = {21: "BLACK", 22: "BLACK", 23: "BLACK", 25: "BLACK", 26: "BLACK", 27: "BLACK"}
-        
-    elif f8 == 4:  # Left Contact (y=42) — Mirror of F0
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 24: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 25: "BLACK", 26: "W_MID", 27: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 25: "BLACK", 26: "BLACK"}
-        new_m[41] = {20: "BLACK", 21: "STEEL_HI", 22: "BLACK"}
-        new_m[42] = {20: "BLACK", 21: "BLACK", 22: "BLACK"}
-        
-    elif f8 == 5:  # Left Down (Compression to y=43 on LEFT foot only!) — Mirror of F1
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 25: "BLACK", 26: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 24: "BLACK", 25: "BLACK"}
-        new_m[41] = {20: "BLACK", 21: "STEEL_LOW", 22: "STEEL_HI", 23: "BLACK"}
-        new_m[42] = {20: "BLACK", 21: "STEEL_LOW", 22: "STEEL_HI", 23: "BLACK"}
-        new_m[43] = {20: "BLACK", 21: "BLACK", 22: "BLACK", 23: "BLACK"}
-        
-    elif f8 == 6:  # Right Passing (Left supports at y=42, Right foot tucked at y=40!) — Mirror of F2
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 24: "BLACK", 25: "W_MID", 26: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 25: "BLACK", 26: "BLACK"}
-        new_m[41] = {20: "BLACK", 21: "STEEL_LOW", 22: "STEEL_HI", 23: "BLACK"}
-        new_m[42] = {20: "BLACK", 21: "BLACK", 22: "BLACK", 23: "BLACK"}
-        
-    elif f8 == 7:  # Left Push-off / Apex (Baseline at y=41, airborne!) — Mirror of F3
-        new_m[38] = {20: "BLACK", 21: "W_SHADOW", 22: "W_MID", 23: "BLACK", 24: "BLACK", 25: "W_MID", 26: "W_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "W_MID", 22: "W_HI", 23: "BLACK", 24: "BLACK", 25: "W_HI", 26: "W_MID", 27: "BLACK"}
-        new_m[40] = {21: "BLACK", 22: "W_MID", 23: "BLACK", 24: "BLACK", 25: "W_HI", 26: "W_MID", 27: "BLACK"}
-        new_m[41] = {21: "BLACK", 22: "BLACK", 25: "BLACK", 26: "BLACK", 27: "BLACK"}
-
-    return _render_matrix(new_m, C_FEMALE_BLONDE)
+    from libresprite_game_mcp.generators.task_012_motion_engine import render_task_012_female_walk
+    return render_task_012_female_walk(frame)
 
 
 def render_forensic_male_walk(frame: int) -> Tuple[Image.Image, Image.Image, Image.Image]:
     """
-    Renders Character B Walk Frame (8 frames) matching authentic human walk cycle
-    with COMPLETE anatomical left arm articulation on every frame.
+    Renders Character B Walk Frame (8 frames) using the Task 012 refined generator:
+    guarantees absolute waist/belt consistency, 0 vertical gaps, complete left arm & pauldron
+    articulation, bronze buckle tracking, and upper-body counter-motion.
     """
-    f8 = frame % 8
-    m = copy.deepcopy(MALE_REST_MAP)
-    
-    bob_y = 1 if f8 in (1, 5) else (-1 if f8 in (3, 7) else 0)
-    new_m = {}
-    
-    # 1. Upper Body (Head, Hair, Pauldron, BOTH ARMS, Doublet, Belt): y=18..37
-    for y in range(18, 38):
-        if y in m:
-            ty = y + bob_y
-            if 0 <= ty < 64:
-                new_m[ty] = copy.deepcopy(m[y])
-                
-    # 2. Arm Coordination during stride
-    if f8 in (0, 1):
-        if 36 + bob_y in new_m:
-            new_m[36 + bob_y][19] = "SKIN_BASE"
-        if 37 + bob_y in new_m:
-            new_m[37 + bob_y][19] = "BLACK"
-    elif f8 in (4, 5):
-        if 36 + bob_y in new_m:
-            new_m[36 + bob_y][29] = "SKIN_BASE"
-        if 37 + bob_y in new_m:
-            new_m[37 + bob_y][29] = "BLACK"
+    from libresprite_game_mcp.generators.task_012_motion_engine import render_task_012_male_walk
+    return render_task_012_male_walk(frame)
 
-    # 3. Leg Mechanics — EXACT TO REFERENCE SILHOUETTE
-    if f8 == 0:  # Right Contact (y=42)
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[39] = {21: "BLACK", 22: "P_MID", 23: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[40] = {21: "BLACK", 22: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[41] = {25: "BLACK", 26: "STEEL_LOW", 27: "BOOT_LEATHER", 28: "BLACK"}
-        new_m[42] = {25: "BLACK", 26: "BLACK", 27: "BLACK", 28: "BLACK"}
-        
-    elif f8 == 1:  # Right Down (Compression to y=43 on RIGHT foot only!)
-        new_m[38] = {21: "BLACK", 22: "P_SHADOW", 23: "P_MID", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[39] = {21: "BLACK", 22: "BLACK", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[40] = {22: "BLACK", 23: "BLACK", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[41] = {25: "BLACK", 26: "STEEL_LOW", 27: "BOOT_LEATHER", 28: "BLACK"}
-        new_m[42] = {25: "BLACK", 26: "STEEL_LOW", 27: "BOOT_LEATHER", 28: "BLACK"}
-        new_m[43] = {25: "BLACK", 26: "BLACK", 27: "BLACK", 28: "BLACK"}
-        
-    elif f8 == 2:  # Left Passing (Right foot at y=42, Left foot tucked at y=40!)
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[40] = {21: "BLACK", 22: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[41] = {25: "BLACK", 26: "STEEL_LOW", 27: "BOOT_LEATHER", 28: "BLACK"}
-        new_m[42] = {25: "BLACK", 26: "BLACK", 27: "BLACK", 28: "BLACK"}
-        
-    elif f8 == 3:  # Right Push-off / Apex (Baseline at y=41, airborne!)
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[39] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 25: "BLACK", 26: "P_MID", 27: "BLACK"}
-        new_m[41] = {21: "BLACK", 22: "BLACK", 23: "BLACK", 25: "BLACK", 26: "BLACK", 27: "BLACK"}
-        
-    elif f8 == 4:  # Left Contact (y=42) — Mirror of F0
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 25: "BLACK", 26: "P_MID", 27: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 25: "BLACK", 26: "BLACK"}
-        new_m[41] = {20: "BLACK", 21: "STEEL_HI", 22: "BLACK"}
-        new_m[42] = {20: "BLACK", 21: "BLACK", 22: "BLACK"}
-        
-    elif f8 == 5:  # Left Down (Compression to y=43 on LEFT foot only!) — Mirror of F1
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 25: "BLACK", 26: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 24: "BLACK", 25: "BLACK"}
-        new_m[41] = {20: "BLACK", 21: "STEEL_LOW", 22: "BOOT_LEATHER", 23: "BLACK"}
-        new_m[42] = {20: "BLACK", 21: "STEEL_LOW", 22: "BOOT_LEATHER", 23: "BLACK"}
-        new_m[43] = {20: "BLACK", 21: "BLACK", 22: "BLACK", 23: "BLACK"}
-        
-    elif f8 == 6:  # Right Passing (Left foot at y=42, Right foot tucked at y=40!) — Mirror of F2
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 24: "BLACK", 25: "P_MID", 26: "BLACK"}
-        new_m[40] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 25: "BLACK", 26: "BLACK"}
-        new_m[41] = {20: "BLACK", 21: "STEEL_LOW", 22: "BOOT_LEATHER", 23: "BLACK"}
-        new_m[42] = {20: "BLACK", 21: "BLACK", 22: "BLACK", 23: "BLACK"}
-        
-    elif f8 == 7:  # Left Push-off / Apex (Baseline at y=41, airborne!) — Mirror of F3
-        new_m[38] = {21: "BLACK", 22: "P_MID", 23: "P_SHADOW", 24: "BLACK", 25: "BLACK", 26: "P_MID", 27: "P_SHADOW", 28: "BLACK"}
-        new_m[39] = {20: "BLACK", 21: "P_MID", 22: "P_SHADOW", 23: "BLACK", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[40] = {21: "BLACK", 22: "P_MID", 23: "BLACK", 24: "BLACK", 25: "P_MID", 26: "P_SHADOW", 27: "BLACK"}
-        new_m[41] = {21: "BLACK", 22: "BLACK", 25: "BLACK", 26: "BLACK", 27: "BLACK"}
-
-    return _render_matrix(new_m, C_MALE_BLACK)
