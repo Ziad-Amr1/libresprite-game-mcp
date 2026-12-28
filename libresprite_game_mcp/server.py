@@ -5,6 +5,7 @@ Provides procedural 2D game-art generation, export and a safe localhost GUI brid
 """
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 from pathlib import Path
@@ -36,7 +37,9 @@ from libresprite_game_mcp.exporters.game_export import (
     export_godot_spriteframes,
     export_animated_gif,
 )
-from libresprite_game_mcp.bridge.http_relay import state, ensure_relay_running
+from libresprite_game_mcp.bridge.http_relay import state, ensure_relay_running, global_relay
+
+logger = logging.getLogger(__name__)
 
 mcp = FastMCP("LibreSprite-Game-MCP", dependencies=["pillow", "aseprite", "mcp"])
 
@@ -63,7 +66,13 @@ def _output_dir(output_dir: Optional[str]) -> Path:
 @mcp.tool()
 def get_libresprite_status() -> Dict:
     """Check LibreSprite CLI installation and the Live GUI bridge state."""
-    ensure_relay_running()
+    relay_error = None
+    try:
+        ensure_relay_running()
+    except RuntimeError as exc:
+        relay_error = str(exc)
+        logger.exception("Could not start the LibreSprite HTTP relay")
+
     cli = LibreSpriteCLI()
     exe_found = cli.is_available()
     version = "Not detected"
@@ -83,7 +92,8 @@ def get_libresprite_status() -> Dict:
         "version_error": version_error,
         "scripts_directory": str(scripts_dir),
         "bridge_script_installed": (scripts_dir / "libresprite_mcp_bridge.js").exists(),
-        "live_gui_connected": state.is_alive(),
+        "live_gui_connected": state.is_alive() if relay_error is None else False,
+        "relay_error": relay_error,
         "client_info": state.snapshot()["client_info"],
     }
 
@@ -91,14 +101,20 @@ def get_libresprite_status() -> Dict:
 @mcp.tool()
 def install_bridge_script() -> str:
     """Install or update the safe LibreSprite GUI bridge script."""
+    ensure_relay_running()
     scripts_dir = get_libresprite_scripts_dir()
     source = Path(__file__).parent / "bridge" / "libresprite_mcp_bridge.js"
     destination = scripts_dir / "libresprite_mcp_bridge.js"
     if not source.is_file():
         raise FileNotFoundError(f"Bridge script not found: {source}")
-    shutil.copy2(source, destination)
+    bridge_source = source.read_text(encoding="utf-8")
+    token = global_relay.token
+    if not token:
+        raise RuntimeError("Relay token is unavailable; the local relay did not initialize.")
+    bridge_source = bridge_source.replace("__MCP_RELAY_TOKEN__", token)
+    destination.write_text(bridge_source, encoding="utf-8")
     return (
-        f"Bridge installed at {destination}. Restart the bridge script in LibreSprite "
+        f"Authenticated bridge installed at {destination}. Restart the bridge script in LibreSprite "
         "using File > Scripts > libresprite_mcp_bridge.js."
     )
 
@@ -189,14 +205,20 @@ def create_character_sprite(
                 )
                 result["sheet_png"] = cli_result["sheet_path"]
                 result["sheet_json"] = cli_result["data_path"]
-            except (RuntimeError, TimeoutError, OSError):
+            except (RuntimeError, TimeoutError, OSError) as exc:
+                logger.warning("LibreSprite CLI export failed; using Python exporter: %s", exc)
                 meta = export_sprite_sheet_native(project, sheet_png, sheet_json, padding=1)
                 result["sheet_png"] = meta["sheet_path"]
                 result["sheet_json"] = meta["json_path"]
+                result["export_mode"] = "python_native_fallback"
+                result["export_warning"] = str(exc)
+            else:
+                result["export_mode"] = "libresprite_cli"
         else:
             meta = export_sprite_sheet_native(project, sheet_png, sheet_json, padding=1)
             result["sheet_png"] = meta["sheet_path"]
             result["sheet_json"] = meta["json_path"]
+            result["export_mode"] = "python_native_fallback"
 
     if export_gif:
         gif_path = out_dir / f"{name}_preview.gif"
@@ -330,10 +352,12 @@ def export_asset_sprite_sheet(
             "The Python fallback supports untrimmed, 1x horizontal/grid exports only. "
             "Install LibreSprite CLI for the requested packing options."
         )
-    return export_sprite_sheet_native(
+    result = export_sprite_sheet_native(
         project, out_png, out_json, padding=max(border_padding, shape_padding),
         layout="horizontal" if sheet_type == "horizontal" else "grid",
     )
+    result["mode"] = "python_native_fallback"
+    return result
 
 
 @mcp.tool()
