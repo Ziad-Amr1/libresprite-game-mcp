@@ -13,7 +13,6 @@ from typing import Dict, Optional
 from mcp.server.fastmcp import FastMCP
 
 from libresprite_game_mcp.config import (
-    find_libresprite_executable,
     get_libresprite_scripts_dir,
     get_default_assets_dir,
     get_relay_token,
