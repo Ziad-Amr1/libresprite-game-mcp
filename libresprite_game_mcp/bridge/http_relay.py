@@ -1,9 +1,10 @@
 """
-Local HTTP relay between the MCP server and the LibreSprite GUI bridge.
-Commands are correlated by ID and the HTTP server listens on loopback only.
+Authenticated loopback HTTP relay between the MCP server and LibreSprite.
+Commands are correlated by ID and each pending command owns its own event.
 """
 from __future__ import annotations
 
+import hmac
 import ipaddress
 import json
 import queue
@@ -13,9 +14,10 @@ import uuid
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-DEFAULT_PORT = 64823
+from libresprite_game_mcp.config import DEFAULT_PORT, get_relay_token
+
 MAX_REQUEST_BYTES = 1_048_576
 
 
@@ -47,13 +49,7 @@ class RelayState:
     def queue_command(self, cmd_data: Dict[str, Any], timeout: float = 10.0) -> Dict[str, Any]:
         """Queue a command and wait only for the response carrying its ID."""
         if not self.is_alive():
-            return {
-                "status": "error",
-                "error": (
-                    "LibreSprite is not connected. Open LibreSprite and run "
-                    "'libresprite_mcp_bridge.js' from the Scripts menu."
-                ),
-            }
+            return {"status": "error", "error": "LibreSprite is not connected. Open LibreSprite and run 'libresprite_mcp_bridge.js'."}
         if timeout <= 0:
             return {"status": "error", "error": "Command timeout must be positive."}
 
@@ -61,7 +57,6 @@ class RelayState:
         pending = _PendingCommand()
         command = dict(cmd_data)
         command["id"] = command_id
-
         with self.lock:
             if not (self.connected and time.monotonic() - self.last_ping < 4.0):
                 return {"status": "error", "error": "LibreSprite connection was lost."}
@@ -71,19 +66,12 @@ class RelayState:
         if not pending.event.wait(timeout=timeout):
             with self.lock:
                 self._commands.pop(command_id, None)
-            return {
-                "status": "error",
-                "error": f"Command timed out after {timeout:g}s.",
-                "command_id": command_id,
-            }
+            return {"status": "error", "error": f"Command timed out after {timeout:g}s.", "command_id": command_id}
 
         with self.lock:
             self._commands.pop(command_id, None)
             response = pending.response
-
-        if response is None:
-            return {"status": "error", "error": "Bridge returned an empty response.", "command_id": command_id}
-        return response
+        return response or {"status": "error", "error": "Bridge returned an empty response.", "command_id": command_id}
 
     def pop_pending_command(self) -> Optional[Dict[str, Any]]:
         """Return the next non-expired command, skipping stale queue entries."""
@@ -92,9 +80,8 @@ class RelayState:
                 command = self._queue.get_nowait()
             except queue.Empty:
                 return None
-            command_id = command.get("id")
             with self.lock:
-                if command_id in self._commands:
+                if command.get("id") in self._commands:
                     return command
 
     def set_command_response(self, response: Dict[str, Any]) -> bool:
@@ -125,14 +112,17 @@ state = RelayState()
 
 
 class RelayRequestHandler(BaseHTTPRequestHandler):
-    """Small loopback-only JSON API used by the LibreSprite script."""
+    """Authenticated JSON API restricted to local clients and installed bridge."""
 
     def log_message(self, format: str, *args: Any) -> None:
         return
 
     @staticmethod
     def _is_allowed_origin(origin: Optional[str]) -> bool:
-        if origin in (None, "", "null"):
+        if origin in (None, ""):
+            return True
+        if origin == "null":
+            # Opaque origins are only accepted with the unguessable relay token.
             return True
         try:
             parsed = urlsplit(origin)
@@ -147,12 +137,15 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
 
     def _is_loopback_client(self) -> bool:
         try:
-            address_is_local = ipaddress.ip_address(self.client_address[0]).is_loopback
+            local = ipaddress.ip_address(self.client_address[0]).is_loopback
         except ValueError:
             return False
-        # Checking Origin as well as the remote address prevents ordinary
-        # websites from issuing browser-based requests to this local service.
-        return address_is_local and self._is_allowed_origin(self.headers.get("Origin"))
+        return local and self._is_allowed_origin(self.headers.get("Origin"))
+
+    def _has_valid_token(self) -> bool:
+        supplied = parse_qs(urlsplit(self.path).query).get("token", [""])[0]
+        expected = global_relay.token or ""
+        return bool(expected) and hmac.compare_digest(supplied, expected)
 
     def _send_json(self, data: Dict[str, Any], status: int = 200) -> None:
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -162,8 +155,9 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Connection", "close")
         origin = self.headers.get("Origin")
-        if origin == "null":
+        if origin == "null" and self._has_valid_token():
             self.send_header("Access-Control-Allow-Origin", "null")
+            self.send_header("Vary", "Origin")
         elif origin and self._is_allowed_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
@@ -191,25 +185,30 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
             return None
         return body
 
-    def do_OPTIONS(self) -> None:
+    def _reject_unauthorized(self) -> bool:
         if not self._is_loopback_client():
             self._send_json({"status": "error", "error": "Local clients and localhost origins only."}, 403)
+            return True
+        if not self._has_valid_token():
+            self._send_json({"status": "error", "error": "Missing or invalid relay token."}, 401)
+            return True
+        return False
+
+    def do_OPTIONS(self) -> None:
+        if self._reject_unauthorized():
             return
         self.send_response(204)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         origin = self.headers.get("Origin")
-        if origin == "null":
-            self.send_header("Access-Control-Allow-Origin", "null")
-        elif origin:
+        if origin:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Connection", "close")
         self.end_headers()
 
     def do_GET(self) -> None:
-        if not self._is_loopback_client():
-            self._send_json({"status": "error", "error": "Local clients and localhost origins only."}, 403)
+        if self._reject_unauthorized():
             return
         if urlsplit(self.path).path in ("/status", "/health"):
             self._send_json(state.snapshot())
@@ -217,8 +216,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"status": "error", "error": "Not found."}, 404)
 
     def do_POST(self) -> None:
-        if not self._is_loopback_client():
-            self._send_json({"status": "error", "error": "Local clients and localhost origins only."}, 403)
+        if self._reject_unauthorized():
             return
         path = urlsplit(self.path).path
         body = self._read_json()
@@ -238,8 +236,9 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
 
 
 class RelayServer:
-    def __init__(self, port: int = DEFAULT_PORT) -> None:
+    def __init__(self, port: int = DEFAULT_PORT, token: Optional[str] = None) -> None:
         self.port = port
+        self.token = token
         self.server: Optional[ThreadingHTTPServer] = None
         self.thread: Optional[threading.Thread] = None
 
@@ -252,11 +251,7 @@ class RelayServer:
             raise RuntimeError(f"Could not start LibreSprite relay on 127.0.0.1:{self.port}: {exc}") from exc
         server.daemon_threads = True
         self.server = server
-        self.thread = threading.Thread(
-            target=server.serve_forever,
-            name="libresprite-mcp-relay",
-            daemon=True,
-        )
+        self.thread = threading.Thread(target=server.serve_forever, name="libresprite-mcp-relay", daemon=True)
         self.thread.start()
 
     def stop(self) -> None:
@@ -277,5 +272,6 @@ global_relay = RelayServer()
 def ensure_relay_running(port: int = DEFAULT_PORT) -> None:
     global global_relay
     if global_relay.server is None:
-        global_relay = RelayServer(port)
+        token = get_relay_token()
+        global_relay = RelayServer(port=port, token=token)
         global_relay.start()
