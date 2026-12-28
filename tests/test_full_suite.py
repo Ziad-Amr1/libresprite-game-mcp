@@ -3,12 +3,16 @@ from __future__ import annotations
 
 import json
 import threading
+import urllib.error
+import urllib.request
 import time
 from pathlib import Path
 
 import pytest
 
-from libresprite_game_mcp.bridge.http_relay import RelayRequestHandler, RelayState
+from libresprite_game_mcp.bridge.http_relay import RelayRequestHandler, RelayServer, RelayState
+import libresprite_game_mcp.bridge.http_relay as relay_module
+import libresprite_game_mcp.config as config_module
 from libresprite_game_mcp.core.aseprite_file import AsepriteProject
 from libresprite_game_mcp.core.palettes import BUILTIN_PALETTES, GamePalette
 from libresprite_game_mcp.core.pixel_art_ops import PixelCanvas
@@ -232,3 +236,67 @@ def test_palette_rejects_empty_color_collection() -> None:
 def test_bridge_declares_required_network_permission() -> None:
     bridge_path = Path(__file__).parents[1] / "libresprite_game_mcp" / "bridge" / "libresprite_mcp_bridge.js"
     assert bridge_path.read_text(encoding="utf-8").startswith("///permission net.fetch\n")
+
+
+
+def test_relay_rejects_requests_without_session_token_and_protects_opaque_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    relay = RelayServer(port=0, token="t" * 48)
+    monkeypatch.setattr(relay_module, "global_relay", relay)
+    relay.start()
+    address = f"http://127.0.0.1:{relay.server.server_address[1]}"
+    try:
+        unauthenticated = urllib.request.Request(
+            address + "/status",
+            headers={"Origin": "null"},
+        )
+        with pytest.raises(urllib.error.HTTPError) as denied:
+            urllib.request.urlopen(unauthenticated, timeout=2)
+        assert denied.value.code == 401
+        assert denied.value.headers.get("Access-Control-Allow-Origin") is None
+
+        authenticated = urllib.request.Request(
+            address + "/status?token=" + ("t" * 48),
+            headers={"Origin": "null"},
+        )
+        with urllib.request.urlopen(authenticated, timeout=2) as response:
+            assert response.status == 200
+            assert response.headers.get("Access-Control-Allow-Origin") == "null"
+            assert json.loads(response.read())["connected"] is False
+
+        post_without_token = urllib.request.Request(
+            address + "/poll",
+            data=b'{"client_info":{}}',
+            headers={"Content-Type": "application/json", "Origin": "null"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as denied_post:
+            urllib.request.urlopen(post_without_token, timeout=2)
+        assert denied_post.value.code == 401
+    finally:
+        relay.stop()
+
+
+def test_relay_token_is_persistent_and_created_outside_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    token_dir = tmp_path / "scripts"
+    token_dir.mkdir()
+    monkeypatch.setattr(config_module, "get_libresprite_scripts_dir", lambda: token_dir)
+    first = config_module.get_relay_token()
+    second = config_module.get_relay_token()
+    assert len(first) >= 40
+    assert first == second
+    assert (token_dir / ".libresprite-game-mcp-token").is_file()
+
+
+def test_asset_output_directory_honors_environment_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "stable-assets"
+    monkeypatch.setenv("LIBRESPRITE_ASSETS_DIR", str(target))
+    assert config_module.get_default_assets_dir() == target.resolve()
+    assert target.is_dir()
+
+
+def test_bridge_script_uses_tokenized_poll_and_result_urls() -> None:
+    bridge_path = Path(__file__).parents[1] / "libresprite_game_mcp" / "bridge" / "libresprite_mcp_bridge.js"
+    bridge_source = bridge_path.read_text(encoding="utf-8")
+    assert "__MCP_RELAY_TOKEN__" in bridge_source
+    assert '"/poll?token="' in bridge_source
+    assert '"/result?token="' in bridge_source
