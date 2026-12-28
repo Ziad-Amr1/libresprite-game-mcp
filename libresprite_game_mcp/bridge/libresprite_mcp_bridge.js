@@ -1,3 +1,4 @@
+///permission net.fetch
 // LibreSprite Game MCP Bridge
 // Localhost-only bridge with an explicit command allowlist. Never evaluates
 // code supplied by an MCP client.
