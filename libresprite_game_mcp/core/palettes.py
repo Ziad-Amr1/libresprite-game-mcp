@@ -5,9 +5,8 @@ Includes PICO-8, Game Boy, NES, DB16, DB32, EDG32, Sweetie16, and GPL file loadi
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
-from typing import Dict, List, Tuple, Optional, Union
+from typing import Dict, List, Tuple, Union
 
 # RGBA tuple format: (r, g, b, a) where r,g,b,a in 0..255
 RGBA = Tuple[int, int, int, int]
