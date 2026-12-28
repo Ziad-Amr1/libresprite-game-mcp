@@ -1,0 +1,166 @@
+{
+  "projectiles": [
+    {
+      "id": "spell_radiant_sunbolt",
+      "name": "Radiant Sunbolt",
+      "category": "projectile",
+      "frames": 4,
+      "tags": [
+        "travel"
+      ],
+      "aseprite": "game_assets\\spells\\spell_radiant_sunbolt.aseprite",
+      "gif": "game_assets\\spells\\spell_radiant_sunbolt.gif",
+      "sheet": "game_assets\\spells\\spell_radiant_sunbolt_sheet.png",
+      "tres": "game_assets\\spells\\spell_radiant_sunbolt.tres"
+    },
+    {
+      "id": "spell_void_orb",
+      "name": "Abyssal Void Orb",
+      "category": "projectile",
+      "frames": 4,
+      "tags": [
+        "travel"
+      ],
+      "aseprite": "game_assets\\spells\\spell_void_orb.aseprite",
+      "gif": "game_assets\\spells\\spell_void_orb.gif",
+      "sheet": "game_assets\\spells\\spell_void_orb_sheet.png",
+      "tres": "game_assets\\spells\\spell_void_orb.tres"
+    },
+    {
+      "id": "spell_arcane_fireball",
+      "name": "Arcane Fireball",
+      "category": "projectile",
+      "frames": 4,
+      "tags": [
+        "travel"
+      ],
+      "aseprite": "game_assets\\spells\\spell_arcane_fireball.aseprite",
+      "gif": "game_assets\\spells\\spell_arcane_fireball.gif",
+      "sheet": "game_assets\\spells\\spell_arcane_fireball_sheet.png",
+      "tres": "game_assets\\spells\\spell_arcane_fireball.tres"
+    },
+    {
+      "id": "spell_frost_lance",
+      "name": "Glacial Frost Lance",
+      "category": "projectile",
+      "frames": 4,
+      "tags": [
+        "travel"
+      ],
+      "aseprite": "game_assets\\spells\\spell_frost_lance.aseprite",
+      "gif": "game_assets\\spells\\spell_frost_lance.gif",
+      "sheet": "game_assets\\spells\\spell_frost_lance_sheet.png",
+      "tres": "game_assets\\spells\\spell_frost_lance.tres"
+    }
+  ],
+  "impacts": [
+    {
+      "id": "vfx_radiant_burst",
+      "name": "Radiant Sunburst Impact",
+      "category": "impact",
+      "frames": 5,
+      "tags": [
+        "impact"
+      ],
+      "aseprite": "game_assets\\spells\\vfx_radiant_burst.aseprite",
+      "gif": "game_assets\\spells\\vfx_radiant_burst.gif",
+      "sheet": "game_assets\\spells\\vfx_radiant_burst_sheet.png",
+      "tres": "game_assets\\spells\\vfx_radiant_burst.tres"
+    },
+    {
+      "id": "vfx_void_implosion",
+      "name": "Void Gravitational Implosion",
+      "category": "impact",
+      "frames": 5,
+      "tags": [
+        "impact"
+      ],
+      "aseprite": "game_assets\\spells\\vfx_void_implosion.aseprite",
+      "gif": "game_assets\\spells\\vfx_void_implosion.gif",
+      "sheet": "game_assets\\spells\\vfx_void_implosion_sheet.png",
+      "tres": "game_assets\\spells\\vfx_void_implosion.tres"
+    },
+    {
+      "id": "vfx_slash_hitspark",
+      "name": "Critical Strike Slash Spark",
+      "category": "impact",
+      "frames": 5,
+      "tags": [
+        "impact"
+      ],
+      "aseprite": "game_assets\\spells\\vfx_slash_hitspark.aseprite",
+      "gif": "game_assets\\spells\\vfx_slash_hitspark.gif",
+      "sheet": "game_assets\\spells\\vfx_slash_hitspark_sheet.png",
+      "tres": "game_assets\\spells\\vfx_slash_hitspark.tres"
+    },
+    {
+      "id": "vfx_fire_explosion",
+      "name": "Pyroclastic Detonation",
+      "category": "impact",
+      "frames": 5,
+      "tags": [
+        "impact"
+      ],
+      "aseprite": "game_assets\\spells\\vfx_fire_explosion.aseprite",
+      "gif": "game_assets\\spells\\vfx_fire_explosion.gif",
+      "sheet": "game_assets\\spells\\vfx_fire_explosion_sheet.png",
+      "tres": "game_assets\\spells\\vfx_fire_explosion.tres"
+    }
+  ],
+  "aoe_runes": [
+    {
+      "id": "rune_sanctuary_circle",
+      "name": "Sacred Sanctuary Glyph",
+      "category": "aoe_rune",
+      "frames": 4,
+      "tags": [
+        "pulse"
+      ],
+      "aseprite": "game_assets\\spells\\rune_sanctuary_circle.aseprite",
+      "gif": "game_assets\\spells\\rune_sanctuary_circle.gif",
+      "sheet": "game_assets\\spells\\rune_sanctuary_circle_sheet.png",
+      "tres": "game_assets\\spells\\rune_sanctuary_circle.tres"
+    },
+    {
+      "id": "rune_abyssal_rift",
+      "name": "Abyssal Void Rift",
+      "category": "aoe_rune",
+      "frames": 4,
+      "tags": [
+        "pulse"
+      ],
+      "aseprite": "game_assets\\spells\\rune_abyssal_rift.aseprite",
+      "gif": "game_assets\\spells\\rune_abyssal_rift.gif",
+      "sheet": "game_assets\\spells\\rune_abyssal_rift_sheet.png",
+      "tres": "game_assets\\spells\\rune_abyssal_rift.tres"
+    }
+  ],
+  "auras": [
+    {
+      "id": "aura_holy_barrier",
+      "name": "Holy Aegis Barrier",
+      "category": "shield_aura",
+      "frames": 4,
+      "tags": [
+        "idle"
+      ],
+      "aseprite": "game_assets\\spells\\aura_holy_barrier.aseprite",
+      "gif": "game_assets\\spells\\aura_holy_barrier.gif",
+      "sheet": "game_assets\\spells\\aura_holy_barrier_sheet.png",
+      "tres": "game_assets\\spells\\aura_holy_barrier.tres"
+    },
+    {
+      "id": "aura_shadow_shroud",
+      "name": "Umbral Shadow Shroud",
+      "category": "shield_aura",
+      "frames": 4,
+      "tags": [
+        "idle"
+      ],
+      "aseprite": "game_assets\\spells\\aura_shadow_shroud.aseprite",
+      "gif": "game_assets\\spells\\aura_shadow_shroud.gif",
+      "sheet": "game_assets\\spells\\aura_shadow_shroud_sheet.png",
+      "tres": "game_assets\\spells\\aura_shadow_shroud.tres"
+    }
+  ]
+}

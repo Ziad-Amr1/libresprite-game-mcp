@@ -1,0 +1,21 @@
+{
+  "title_text": "SHADOW REALM",
+  "subtitle": "CURSE OF THE CRYPT",
+  "theme": "eldritch_gothic",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 210,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_eldritch_gothic.aseprite",
+  "png_path": "game_assets\\titles\\title_eldritch_gothic.png",
+  "gif_path": "game_assets\\titles\\title_eldritch_gothic.gif"
+}

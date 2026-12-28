@@ -1,0 +1,21 @@
+{
+  "title_text": "VOID CHRONICLES",
+  "subtitle": "WHISPERS OF THE ABYSS",
+  "theme": "abyssal_dark",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 246,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_abyssal_dark.aseprite",
+  "png_path": "game_assets\\titles\\title_abyssal_dark.png",
+  "gif_path": "game_assets\\titles\\title_abyssal_dark.gif"
+}

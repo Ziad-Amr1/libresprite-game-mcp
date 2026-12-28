@@ -1,15 +1,24 @@
 # LibreSprite Game Asset MCP Server 🎮🎨
 
-A Python **Model Context Protocol (MCP)** server for generating, inspecting, editing and exporting 2D game assets with LibreSprite. It supports both a headless batch pipeline and an optional live GUI bridge.
+A Python **Model Context Protocol (MCP)** server engineered for game developers and pixel artists to generate, animate, inspect, validate, and export 2D game assets with **LibreSprite** and **Godot 4.x**. It supports both a headless batch pipeline and an optional hardened live GUI bridge.
 
 ## Features
 
-- **Layered animated characters**: procedural characters with Idle, Walk, Attack and Hurt tags; native `.aseprite` projects; palette quantization.
-- **Autotile tilesets**: 4×3 terrain sheets with coordinate metadata and reproducible output using a configurable seed.
-- **Game items and animated props**: swords, potions, torches and coins.
-- **Exporters**: PNG sprite sheets and JSON metadata, Godot 4 `SpriteFrames` resources, and animated GIF previews.
+- **Layered animated characters**: procedural characters (16x16, 32x32, 64x64) with Idle, Walk, Attack and Hurt tags; native `.aseprite` projects; palette quantization; structured blueprints and learning-layer guidance.
+- **Autotile tilesets**: 47-blob, 16-wang, and 4×3 terrain sheets with coordinate metadata, Godot 4 TileSet export, and reproducible output using a configurable seed.
+- **Game items, VFX, UI, backgrounds & animated props**: weapons, shields, potions, torches, coins, chests, spells, HUDs, parallax backgrounds, and retro game logos.
+- **Exporters**: PNG sprite sheets and JSON metadata, Godot 4 `SpriteFrames` & `TileSet` resources, Pixilart `.pixil`, and animated GIF previews.
 - **Built-in palettes**: PICO-8, Game Boy, DawnBringer 16/32, Endesga 32, Sweetie 16, Cyberpunk and Monochrome.
-- **Dual execution modes**: LibreSprite CLI for headless exports, plus an opt-in loopback HTTP bridge for safe, explicit GUI commands.
+- **Dual execution modes**: LibreSprite CLI for headless exports, plus an opt-in authenticated loopback HTTP bridge for safe, explicit GUI commands.
+
+## Studio Documentation
+
+- **[Initial Audit](docs/audit/INITIAL_AUDIT.md)**: Repository code audit, architectural evaluation, security risks, visual quality findings, and testing gaps.
+- **[Pixel Art Bible](docs/art-bible/PIXEL_ART_BIBLE.md)**: Technical pixel art principles (pixel clusters, line hygiene, hue shifting, outlines, dithering discipline, character proportions, animation principles, 47-blob autotiling).
+- **[AI Art Team Architecture](docs/architecture/AI_ART_TEAM.md)**: Centralized orchestrator workflow, specialist role contracts, and concurrency safeguards.
+- **[Asset Specification](docs/architecture/ASSET_SPECIFICATION.md)**: Structured Pydantic schemas for Project Art Profiles, Character Blueprints, Tileset Specs, and Item Specs.
+- **[Production Workflow](docs/workflows/AI_ASSET_WORKFLOW.md)**: Standard 10-step asset production lifecycle from game brief to engine import and approval.
+- **[Technical Roadmap](docs/roadmap/TECHNICAL_ROADMAP.md)**: Phased development plan from Phase 0 to Phase 4.
 
 ## Requirements
 
@@ -22,7 +31,6 @@ The `aseprite` dependency is the `aseprite-py` file-format library (not the Asep
 ## Installation
 
 Install from the repository root:
-
 ```bash
 python -m pip install -e .
 ```
@@ -61,13 +69,17 @@ Alternatively, use the installed `libresprite-game-mcp` console command.
 | `install_bridge_script` | Install/update the LibreSprite GUI bridge script. |
 | `list_game_palettes` | List built-in palettes. |
 | `create_character_sprite` | Generate a layered character facing down, up, left or right, with optional PNG/JSON, GIF and Godot exports. |
-| `create_autotile_tileset` | Generate a deterministic terrain sheet and tile metadata. |
-| `create_game_item` | Generate a sword, potion, animated torch or coin. |
+| `create_character_from_blueprint` | Generate a character from a structured `CharacterBlueprint` & `ArtProfile` with learning-layer guidance. |
+| `create_autotile_tileset` | Generate a deterministic terrain sheet (`autotile_4x3`, `blob_47`, `wang_16`) and tile metadata. |
+| `create_game_item` | Generate swords, weapons, shields, potions, consumables, animated torches, coins, gems, chests, and props. |
+| `create_spell_effect` | Generate animated projectiles, impacts, AoE runes, and shield auras. |
+| `create_game_title_logo` | Generate retro pixel-art game titles and banners. |
 | `export_asset_sprite_sheet` | Export an existing `.ase` or `.aseprite` file to an atlas. |
+| `export_pixilart_file` | Export an `.ase`/`.aseprite` file to Pixilart `.pixil` format. |
+| `preview_generated_asset` | Return a PNG from the default assets folder as an inline MCP image. |
 | `live_get_sprite_info` | Inspect the active GUI document. |
 | `live_get_canvas_preview` | Capture the active canvas as PNG data and metadata. |
 | `live_get_canvas_preview_image` | Return the active canvas as an inline MCP image. |
-| `preview_generated_asset` | Return a PNG from the default assets folder as an inline MCP image. |
 | `live_create_canvas` | Create a new canvas in the GUI. |
 | `live_save_active_sprite` | Save the active document to its existing path. |
 
@@ -88,7 +100,7 @@ The relay binds only to `127.0.0.1` and requires a random per-user token embedde
 
 - Character canvas dimensions must be multiples of 16 and between 16 and 256 pixels.
 - The requested character palette is applied to the generated pixels. Pass `palette_name=null` to preserve supplied custom colors.
-- Tileset generation produces a 4×3 sheet (a 3×3 perimeter plus an island column) and accepts a seed from 0 to 4,294,967,295. Metadata explicitly reports `layout`, `columns`, `rows` and `tile_count`. Reusing the same seed and inputs reproduces the same tile sheet. The old `build_autotile_3x3_sheet` name remains as a compatibility alias; new code should use `build_autotile_4x3_sheet`.
+- Tileset generation produces a 4×3 sheet (a 3×3 perimeter plus an island column) or 47-blob / 16-wang sheets, and accepts a seed from 0 to 4,294,967,295. Metadata explicitly reports `layout`, `columns`, `rows` and `tile_count`. Reusing the same seed and inputs reproduces the same tile sheet. The old `build_autotile_3x3_sheet` name remains as a compatibility alias; new code should use `build_autotile_4x3_sheet`.
 - Godot export creates explicit `AtlasTexture` subresources. The generated sheet uses a horizontal layout with one-pixel padding, and the `.tres` file references it as `res://<sheet-name>`. Keep the PNG and `.tres` in the same Godot project directory (or adjust the resource path after export).
 
 ## Output structure

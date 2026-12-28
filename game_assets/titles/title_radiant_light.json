@@ -1,0 +1,21 @@
+{
+  "title_text": "REALM OF LIGHT",
+  "subtitle": "THE SACRED DAWN",
+  "theme": "radiant_light",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 234,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_radiant_light.aseprite",
+  "png_path": "game_assets\\titles\\title_radiant_light.png",
+  "gif_path": "game_assets\\titles\\title_radiant_light.gif"
+}

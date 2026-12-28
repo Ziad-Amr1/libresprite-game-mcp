@@ -1,0 +1,21 @@
+{
+  "title_text": "CHRONICLES",
+  "subtitle": "THE ANCIENT BLADE",
+  "theme": "fantasy_gold",
+  "scale": 2,
+  "extrusion_depth": 4,
+  "width": 186,
+  "height": 67,
+  "has_banner": true,
+  "has_glints": true,
+  "frames": 3,
+  "layers": [
+    "Ribbon_Banner",
+    "Title_3D_Shadow",
+    "Title_Face",
+    "Highlights_Glints"
+  ],
+  "aseprite_path": "game_assets\\titles\\title_fantasy_gold.aseprite",
+  "png_path": "game_assets\\titles\\title_fantasy_gold.png",
+  "gif_path": "game_assets\\titles\\title_fantasy_gold.gif"
+}

@@ -1,0 +1,81 @@
+{
+  "skill_id": "base_armature_character_workflow",
+  "version": "1.0.0",
+  "name": "Base Armature & Dynamic Attachment Character Workflow",
+  "description": "High-fidelity character generation pipeline using articulated pose armatures, 5-tone palette remapping, secondary aerodynamic wave physics, and mechanic-driven shadow dynamics.",
+  "status": "VALIDATED",
+  "trigger_conditions": {
+    "task_category": "character",
+    "resolutions": [
+      "32x32",
+      "48x64",
+      "64x64"
+    ],
+    "quality_tier": "production"
+  },
+  "required_tools": [
+    "render_mira_64_layers",
+    "build_fragments_character_project_64",
+    "export_fragments_character_suite_64",
+    "apply_outline",
+    "validate_asset"
+  ],
+  "parameters_schema": {
+    "character_id": {
+      "type": "string",
+      "description": "Canonical Character ID"
+    },
+    "size": {
+      "type": "array",
+      "default": [
+        64,
+        64
+      ]
+    },
+    "base_armature": {
+      "type": "string",
+      "description": "Reference base sprite set"
+    },
+    "gear_accessories": {
+      "type": "array",
+      "description": "Dynamic accessory attachments (e.g. ribbon, staff)"
+    },
+    "shadow_mode": {
+      "type": "string",
+      "enum": [
+        "living_fractured",
+        "airborne_detached",
+        "ghost_translucent",
+        "radiant_pool"
+      ]
+    }
+  },
+  "workflow": [
+    {
+      "step_id": "step_1_armature_recolor",
+      "description": "Extract base armature frames and remap palette to 5-tone material ramps"
+    },
+    {
+      "step_id": "step_2_layer_isolation",
+      "description": "Decompose into Body (skin, eyes) and Clothes (hair, tunic, pants, boots)"
+    },
+    {
+      "step_id": "step_3_gear_attachment",
+      "description": "Synthesize dynamic Gear layer with harmonic aerodynamic wave physics"
+    },
+    {
+      "step_id": "step_4_shadow_physics",
+      "description": "Synthesize mechanic-driven Shadow layer (living tendrils, ground anchors, radiant pools)"
+    },
+    {
+      "step_id": "step_5_export",
+      "description": "Pack 0-padding horizontal sprite sheet, JSON metadata, and 400% animated preview GIF"
+    }
+  ],
+  "validation_evidence": {
+    "experience_id": "exp_fragments_64_base_transformation",
+    "feedback_id": "fb_user_approval_mira_base_64",
+    "human_rating": 4.5,
+    "human_verdict": "APPROVAL"
+  }
+}

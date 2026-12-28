@@ -1,0 +1,277 @@
+{
+  "animated_drops": [
+    {
+      "id": "drop_radiant_shard",
+      "name": "Radiant Sun Shard",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_radiant_shard.aseprite",
+      "gif": "game_assets\\items\\drop_radiant_shard.gif",
+      "sheet": "game_assets\\items\\drop_radiant_shard_sheet.png",
+      "tres": "game_assets\\items\\drop_radiant_shard.tres"
+    },
+    {
+      "id": "drop_void_shard",
+      "name": "Void Essence Core",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_void_shard.aseprite",
+      "gif": "game_assets\\items\\drop_void_shard.gif",
+      "sheet": "game_assets\\items\\drop_void_shard_sheet.png",
+      "tres": "game_assets\\items\\drop_void_shard.tres"
+    },
+    {
+      "id": "drop_arcane_star",
+      "name": "Arcane Spirit Star",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_arcane_star.aseprite",
+      "gif": "game_assets\\items\\drop_arcane_star.gif",
+      "sheet": "game_assets\\items\\drop_arcane_star_sheet.png",
+      "tres": "game_assets\\items\\drop_arcane_star.tres"
+    },
+    {
+      "id": "drop_life_seed",
+      "name": "Verdant Life Seed",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_life_seed.aseprite",
+      "gif": "game_assets\\items\\drop_life_seed.gif",
+      "sheet": "game_assets\\items\\drop_life_seed_sheet.png",
+      "tres": "game_assets\\items\\drop_life_seed.tres"
+    },
+    {
+      "id": "drop_vitality_heart",
+      "name": "Vitality Heart",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_vitality_heart.aseprite",
+      "gif": "game_assets\\items\\drop_vitality_heart.gif",
+      "sheet": "game_assets\\items\\drop_vitality_heart_sheet.png",
+      "tres": "game_assets\\items\\drop_vitality_heart.tres"
+    },
+    {
+      "id": "drop_key_golden",
+      "name": "Sanctuary Golden Key",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_key_golden.aseprite",
+      "gif": "game_assets\\items\\drop_key_golden.gif",
+      "sheet": "game_assets\\items\\drop_key_golden_sheet.png",
+      "tres": "game_assets\\items\\drop_key_golden.tres"
+    },
+    {
+      "id": "drop_key_skeleton",
+      "name": "Catacomb Skeleton Key",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_key_skeleton.aseprite",
+      "gif": "game_assets\\items\\drop_key_skeleton.gif",
+      "sheet": "game_assets\\items\\drop_key_skeleton_sheet.png",
+      "tres": "game_assets\\items\\drop_key_skeleton.tres"
+    },
+    {
+      "id": "drop_gem_ruby",
+      "name": "Faceted Ruby Gem",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_gem_ruby.aseprite",
+      "gif": "game_assets\\items\\drop_gem_ruby.gif",
+      "sheet": "game_assets\\items\\drop_gem_ruby_sheet.png",
+      "tres": "game_assets\\items\\drop_gem_ruby.tres"
+    },
+    {
+      "id": "drop_gem_emerald",
+      "name": "Faceted Emerald Gem",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_gem_emerald.aseprite",
+      "gif": "game_assets\\items\\drop_gem_emerald.gif",
+      "sheet": "game_assets\\items\\drop_gem_emerald_sheet.png",
+      "tres": "game_assets\\items\\drop_gem_emerald.tres"
+    },
+    {
+      "id": "drop_gem_sapphire",
+      "name": "Faceted Sapphire Gem",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_gem_sapphire.aseprite",
+      "gif": "game_assets\\items\\drop_gem_sapphire.gif",
+      "sheet": "game_assets\\items\\drop_gem_sapphire_sheet.png",
+      "tres": "game_assets\\items\\drop_gem_sapphire.tres"
+    },
+    {
+      "id": "drop_coin_gold",
+      "name": "Spinning Gold Coin",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_coin_gold.aseprite",
+      "gif": "game_assets\\items\\drop_coin_gold.gif",
+      "sheet": "game_assets\\items\\drop_coin_gold_sheet.png",
+      "tres": "game_assets\\items\\drop_coin_gold.tres"
+    },
+    {
+      "id": "drop_coin_silver",
+      "name": "Spinning Silver Coin",
+      "frames": 4,
+      "aseprite": "game_assets\\items\\drop_coin_silver.aseprite",
+      "gif": "game_assets\\items\\drop_coin_silver.gif",
+      "sheet": "game_assets\\items\\drop_coin_silver_sheet.png",
+      "tres": "game_assets\\items\\drop_coin_silver.tres"
+    }
+  ],
+  "containers": [
+    {
+      "id": "chest_wood_gold",
+      "name": "Adventurer's Oak Chest",
+      "tags": [
+        "idle",
+        "open"
+      ],
+      "aseprite": "game_assets\\items\\chest_wood_gold.aseprite",
+      "gif": "game_assets\\items\\chest_wood_gold.gif",
+      "sheet": "game_assets\\items\\chest_wood_gold_sheet.png",
+      "tres": "game_assets\\items\\chest_wood_gold.tres"
+    },
+    {
+      "id": "chest_sanctuary_white",
+      "name": "Holy Marble Reliquary",
+      "tags": [
+        "idle",
+        "open"
+      ],
+      "aseprite": "game_assets\\items\\chest_sanctuary_white.aseprite",
+      "gif": "game_assets\\items\\chest_sanctuary_white.gif",
+      "sheet": "game_assets\\items\\chest_sanctuary_white_sheet.png",
+      "tres": "game_assets\\items\\chest_sanctuary_white.tres"
+    },
+    {
+      "id": "chest_shadow_crypt",
+      "name": "Eldritch Crypt Chest",
+      "tags": [
+        "idle",
+        "open"
+      ],
+      "aseprite": "game_assets\\items\\chest_shadow_crypt.aseprite",
+      "gif": "game_assets\\items\\chest_shadow_crypt.gif",
+      "sheet": "game_assets\\items\\chest_shadow_crypt_sheet.png",
+      "tres": "game_assets\\items\\chest_shadow_crypt.tres"
+    },
+    {
+      "id": "pot_terracotta",
+      "name": "Clay Terracotta Pot",
+      "tags": [
+        "idle",
+        "shatter"
+      ],
+      "aseprite": "game_assets\\items\\pot_terracotta.aseprite",
+      "gif": "game_assets\\items\\pot_terracotta.gif",
+      "sheet": "game_assets\\items\\pot_terracotta_sheet.png",
+      "tres": "game_assets\\items\\pot_terracotta.tres"
+    },
+    {
+      "id": "pot_urn_ancient",
+      "name": "Ancient Lapis Urn",
+      "tags": [
+        "idle",
+        "shatter"
+      ],
+      "aseprite": "game_assets\\items\\pot_urn_ancient.aseprite",
+      "gif": "game_assets\\items\\pot_urn_ancient.gif",
+      "sheet": "game_assets\\items\\pot_urn_ancient_sheet.png",
+      "tres": "game_assets\\items\\pot_urn_ancient.tres"
+    }
+  ],
+  "weapons_and_shields": [
+    {
+      "id": "weapon_radiant_sword",
+      "name": "Radiant Sunblade",
+      "png_16": "game_assets\\items\\weapon_radiant_sword_16.png",
+      "png_32": "game_assets\\items\\weapon_radiant_sword_32.png"
+    },
+    {
+      "id": "weapon_void_dagger",
+      "name": "Voidfang Kris",
+      "png_16": "game_assets\\items\\weapon_void_dagger_16.png",
+      "png_32": "game_assets\\items\\weapon_void_dagger_32.png"
+    },
+    {
+      "id": "weapon_iron_broadsword",
+      "name": "Knight Broadsword",
+      "png_16": "game_assets\\items\\weapon_iron_broadsword_16.png",
+      "png_32": "game_assets\\items\\weapon_iron_broadsword_32.png"
+    },
+    {
+      "id": "weapon_shadow_scythe",
+      "name": "Abyssal Scythe",
+      "png_16": "game_assets\\items\\weapon_shadow_scythe_16.png",
+      "png_32": "game_assets\\items\\weapon_shadow_scythe_32.png"
+    },
+    {
+      "id": "weapon_starlight_staff",
+      "name": "Starlight Staff",
+      "png_16": "game_assets\\items\\weapon_starlight_staff_16.png",
+      "png_32": "game_assets\\items\\weapon_starlight_staff_32.png"
+    },
+    {
+      "id": "weapon_hunter_bow",
+      "name": "Yew Hunter Bow",
+      "png_16": "game_assets\\items\\weapon_hunter_bow_16.png",
+      "png_32": "game_assets\\items\\weapon_hunter_bow_32.png"
+    },
+    {
+      "id": "shield_radiant_aegis",
+      "name": "Radiant Sun Aegis",
+      "png_16": "game_assets\\items\\shield_radiant_aegis_16.png",
+      "png_32": "game_assets\\items\\shield_radiant_aegis_32.png"
+    },
+    {
+      "id": "shield_iron_buckler",
+      "name": "Riveted Iron Buckler",
+      "png_16": "game_assets\\items\\shield_iron_buckler_16.png",
+      "png_32": "game_assets\\items\\shield_iron_buckler_32.png"
+    },
+    {
+      "id": "shield_void_barrier",
+      "name": "Void Runebound Barrier",
+      "png_16": "game_assets\\items\\shield_void_barrier_16.png",
+      "png_32": "game_assets\\items\\shield_void_barrier_32.png"
+    }
+  ],
+  "consumables": [
+    {
+      "id": "potion_health",
+      "name": "Ruby Health Potion",
+      "png": "game_assets\\items\\potion_health.png"
+    },
+    {
+      "id": "potion_mana",
+      "name": "Cobalt Mana Potion",
+      "png": "game_assets\\items\\potion_mana.png"
+    },
+    {
+      "id": "potion_stamina",
+      "name": "Emerald Stamina Potion",
+      "png": "game_assets\\items\\potion_stamina.png"
+    },
+    {
+      "id": "consumable_elixir_dawn",
+      "name": "Elixir of the Sacred Dawn",
+      "png": "game_assets\\items\\consumable_elixir_dawn.png"
+    },
+    {
+      "id": "consumable_void_draught",
+      "name": "Abyssal Void Draught",
+      "png": "game_assets\\items\\consumable_void_draught.png"
+    },
+    {
+      "id": "consumable_cozy_apple",
+      "name": "Cozy Meadow Apple",
+      "png": "game_assets\\items\\consumable_cozy_apple.png"
+    },
+    {
+      "id": "consumable_golden_apple",
+      "name": "Gilded Mythic Apple",
+      "png": "game_assets\\items\\consumable_golden_apple.png"
+    },
+    {
+      "id": "consumable_glow_mushroom",
+      "name": "Velvet Bioluminescent Shroom",
+      "png": "game_assets\\items\\consumable_glow_mushroom.png"
+    },
+    {
+      "id": "consumable_ancient_scroll",
+      "name": "Ancient Sealed Scroll",
+      "png": "game_assets\\items\\consumable_ancient_scroll.png"
+    }
+  ]
+}

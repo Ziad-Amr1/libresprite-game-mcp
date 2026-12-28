@@ -7,7 +7,7 @@ with zero dependency on GUI or background processes.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 from PIL import Image
 
 import aseprite
@@ -20,12 +20,14 @@ class AsepriteProject:
         self.width = width
         self.height = height
         self.sprite = aseprite.Sprite(width, height)
-        # Default layer is created by Sprite constructor
+        # Track layers; initial layer is created by Sprite constructor as "Layer 1"
+        self._initial_layer_renamed = False
         self.layers: Dict[str, aseprite.Layer] = {self.sprite.layers[0].name: self.sprite.layers[0]}
         self.tags: Dict[str, Tuple[int, int]] = {}
         # A fresh project may reuse its constructor-created first frame once.
         # Loaded projects always append, even when frame zero is blank.
         self._reuse_initial_frame = True
+        self.metadata: Dict[str, Any] = {}
 
     @classmethod
     def load(cls, file_path: Union[str, Path]) -> "AsepriteProject":
@@ -40,6 +42,7 @@ class AsepriteProject:
         proj.layers = {layer.name: layer for layer in sprite.layers}
         proj.tags = {tag.name: (tag.from_frame, tag.to_frame) for tag in sprite.tags}
         proj._reuse_initial_frame = False
+        proj._initial_layer_renamed = True
         return proj
 
     def set_layer_name(self, old_name: str, new_name: str) -> None:
@@ -47,11 +50,22 @@ class AsepriteProject:
             layer = self.layers.pop(old_name)
             layer.name = new_name
             self.layers[new_name] = layer
+            self._initial_layer_renamed = True
 
     def add_layer(self, name: str, opacity: int = 255) -> aseprite.Layer:
-        """Adds a new raster image layer."""
+        """Adds a new raster image layer or adopts the default layer if untouched."""
         if name in self.layers:
             return self.layers[name]
+
+        # Prevent empty orphan 'Layer 1'
+        if not self._initial_layer_renamed and "Layer 1" in self.layers:
+            layer = self.layers.pop("Layer 1")
+            layer.name = name
+            layer.opacity = opacity
+            self.layers[name] = layer
+            self._initial_layer_renamed = True
+            return layer
+
         layer = self.sprite.add_layer(name, opacity=opacity)
         self.layers[name] = layer
         return layer
@@ -89,6 +103,7 @@ class AsepriteProject:
                     self.layers.pop(default_layer.name, None)
                     default_layer.name = layer_name
                     self.layers[layer_name] = default_layer
+                    self._initial_layer_renamed = True
                 else:
                     self.add_layer(layer_name)
                 self.set_frame_image(frame_idx, layer_name, img)
@@ -137,10 +152,20 @@ class AsepriteProject:
         self.sprite.add_tag(name, from_frame, to_frame)
         self.tags[name] = (from_frame, to_frame)
 
-    def get_frame_image(self, frame_idx: int = 0) -> Image.Image:
-        """Renders and returns a composited Pillow Image for the given frame."""
+    def get_frame_image(self, frame_idx: int = 0, layer_name: Optional[str] = None) -> Image.Image:
+        """Renders and returns a Pillow Image for the given frame (optionally isolated to layer_name)."""
         if isinstance(frame_idx, bool) or not isinstance(frame_idx, int) or not 0 <= frame_idx < len(self.sprite.frames):
             raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)}).")
+        if layer_name and layer_name in self.layers:
+            layer = self.layers[layer_name]
+            frame = self.sprite.frames[frame_idx]
+            try:
+                cel = frame[layer]
+                if cel and hasattr(cel, "pixels") and cel.pixels:
+                    return Image.frombytes("RGBA", (cel.pixels.width, cel.pixels.height), bytes(cel.pixels.data))
+            except KeyError:
+                pass
+            return Image.new("RGBA", (self.width, self.height), (0, 0, 0, 0))
         return self.sprite.image(frame_idx)
 
     def get_all_frame_images(self) -> List[Image.Image]:
