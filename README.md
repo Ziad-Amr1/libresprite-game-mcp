@@ -17,7 +17,7 @@ A Python **Model Context Protocol (MCP)** server for generating, inspecting, edi
 - LibreSprite is optional for Python-native generation and exports, but required for CLI-specific packing options and the live GUI bridge.
 - The package currently uses the MCP Python SDK 1.x FastMCP API and pins the SDK below 2.0 until a dedicated migration is implemented.
 
-The `aseprite` Python dependency currently requires Python 3.12+, so the package declares that minimum explicitly.
+The `aseprite` dependency is the `aseprite-py` file-format library (not the Aseprite CLI wrapper); this project targets its 0.1.1 API and requires Python 3.12+.
 
 ## Installation
 
@@ -34,7 +34,7 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-Set `LIBRESPRITE_EXE` when LibreSprite is not available on PATH or installed in a standard location.
+Set `LIBRESPRITE_EXE` when LibreSprite is not available on PATH or installed in a standard location. Set `LIBRESPRITE_ASSETS_DIR` to choose a stable output directory; otherwise assets are written to `./game_assets` under the server's working directory.
 
 ## MCP client configuration
 
@@ -80,7 +80,7 @@ The deprecated `live_execute_js` tool remains visible for compatibility but is i
 5. If LibreSprite asks for the script's `net.fetch` permission, approve it so the bridge can communicate with the local MCP server.
 6. Click **Connect** in the bridge dialog.
 
-The relay binds only to `127.0.0.1`. Commands and results are correlated by unique IDs, so concurrent calls and late responses cannot overwrite each other. The bridge accepts an explicit command allowlist; it does not evaluate code sent by an MCP client.
+The relay binds only to `127.0.0.1` and requires a random per-user token embedded into the installed bridge script. The token is stored in the LibreSprite scripts directory with owner-only permissions where supported. Reinstall the bridge script after deleting that token file. Commands and results are correlated by unique IDs, so concurrent calls and late responses cannot overwrite each other. The bridge accepts an explicit command allowlist; it does not evaluate code sent by an MCP client.
 
 ## Generation notes
 
@@ -108,4 +108,4 @@ Regression tests run without a GUI or installed LibreSprite binary. They cover p
 
 ## License
 
-See [LICENSE](LICENSE) if present in the repository.
+No license file is currently included. Choose and add an explicit license before redistributing or accepting external contributions.
