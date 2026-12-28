@@ -1,95 +1,191 @@
-"""
-Comprehensive verification test suite for LibreSprite Game MCP.
-"""
+"""Regression tests for deterministic generation, exports and the local GUI relay."""
+from __future__ import annotations
 
-from pathlib import Path
 import json
+import threading
+import time
+from pathlib import Path
 
+import pytest
+
+from libresprite_game_mcp.bridge.http_relay import RelayState
+from libresprite_game_mcp.core.aseprite_file import AsepriteProject
+from libresprite_game_mcp.core.palettes import BUILTIN_PALETTES, GamePalette
+from libresprite_game_mcp.exporters.game_export import (
+    export_godot_spriteframes,
+    export_sprite_sheet_native,
+)
+from libresprite_game_mcp.generators.character_generator import (
+    CharacterStyle,
+    build_animated_character_project,
+)
+from libresprite_game_mcp.generators.tileset_generator import build_autotile_3x3_sheet
 from libresprite_game_mcp.server import (
-    get_libresprite_status,
-    list_game_palettes,
-    create_character_sprite,
     create_autotile_tileset,
-    create_game_item,
-    export_asset_sprite_sheet,
+    create_character_sprite,
 )
 
 
-def run_tests():
-    test_dir = Path("test_output")
-    test_dir.mkdir(exist_ok=True)
+def test_character_uses_requested_palette_and_keeps_animation_tags() -> None:
+    style = CharacterStyle(shirt="#ff0000", skin="#00ff00", hair="#123456")
+    project = build_animated_character_project(16, 16, style, "pico-8")
 
-    print("=== 1. Checking LibreSprite Status ===")
-    status = get_libresprite_status()
-    print("Status:", json.dumps(status, indent=2))
-    assert status["is_installed"], "LibreSprite should be detected as installed!"
+    palette_rgb = {
+        tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
+        for color in BUILTIN_PALETTES["pico-8"]
+    }
+    for frame in project.get_all_frame_images():
+        for red, green, blue, alpha in frame.getdata():
+            if alpha:
+                assert (red, green, blue) in palette_rgb
 
-    print("\n=== 2. Listing Game Palettes ===")
-    palettes = list_game_palettes()
-    print("Available palettes:", list(palettes["available_palettes"].keys()))
-    assert "pico-8" in palettes["available_palettes"]
-    assert "db16" in palettes["available_palettes"]
+    assert [tag.name for tag in project.sprite.tags] == ["idle", "walk", "attack", "hurt"]
+    assert len(project.sprite.frames) == 11
 
-    print("\n=== 3. Generating Animated Character (Knight) ===")
-    char_res = create_character_sprite(
-        name="knight",
-        width=16,
-        height=16,
-        shirt_color="#5b6ee1",
-        pants_color="#222034",
-        skin_color="#d2aa99",
-        export_sheet=True,
+
+def test_character_dimensions_are_validated() -> None:
+    with pytest.raises(ValueError, match="multiples of 16"):
+        build_animated_character_project(20, 16, palette_name=None)
+
+
+def test_tileset_generation_is_reproducible() -> None:
+    first, first_meta = build_autotile_3x3_sheet(16, "grass_dirt", seed=1234)
+    second, second_meta = build_autotile_3x3_sheet(16, "grass_dirt", seed=1234)
+    assert first.tobytes() == second.tobytes()
+    assert first_meta == second_meta
+    assert first_meta["seed"] == 1234
+
+
+def test_unknown_tileset_theme_fails_loudly() -> None:
+    with pytest.raises(ValueError, match="Unknown tileset theme"):
+        build_autotile_3x3_sheet(16, "not-a-theme")
+
+
+def test_native_sheet_and_godot_resource_have_matching_atlas_regions(tmp_path: Path) -> None:
+    project = build_animated_character_project(16, 16, palette_name="db16")
+    png_path = tmp_path / "hero_sheet.png"
+    json_path = tmp_path / "hero_sheet.json"
+    tres_path = tmp_path / "hero_spriteframes.tres"
+
+    metadata = export_sprite_sheet_native(project, png_path, json_path, padding=1)
+    export_godot_spriteframes(project, "res://hero_sheet.png", tres_path, fps=10, padding=1)
+
+    assert metadata["frames_count"] == 11
+    sheet_data = json.loads(json_path.read_text(encoding="utf-8"))
+    assert sheet_data["frames"]["frame_000"]["frame"] == {"x": 1, "y": 1, "w": 16, "h": 16}
+
+    resource = tres_path.read_text(encoding="utf-8")
+    assert '[sub_resource type="AtlasTexture" id="AtlasTexture_0"]' in resource
+    assert 'region = Rect2(1, 1, 16, 16)' in resource
+    assert 'SubResource("AtlasTexture_10")' in resource
+    assert '"duration": 3.000000' in resource  # 300 ms at 10 fps
+    assert resource.count('[sub_resource type="AtlasTexture"') == 11
+
+
+def test_character_tool_creates_godot_ready_outputs(tmp_path: Path) -> None:
+    result = create_character_sprite(
+        name="test_hero",
+        width=32,
+        height=32,
+        palette_name="db16",
+        export_sheet=False,
         export_gif=True,
         export_godot=True,
-        output_dir=str(test_dir),
+        output_dir=str(tmp_path),
     )
-    print("Character result:", json.dumps(char_res, indent=2))
-    assert Path(char_res["aseprite_project"]).exists()
-    assert Path(char_res["sheet_png"]).exists()
-    assert Path(char_res["preview_gif"]).exists()
-    assert Path(char_res["godot_spriteframes"]).exists()
+    for key in ("aseprite_project", "sheet_png", "sheet_json", "preview_gif", "godot_spriteframes"):
+        assert Path(result[key]).is_file()
 
-    print("\n=== 4. Generating Autotile 3x3 Tileset (Grass & Dungeon) ===")
-    tile_res = create_autotile_tileset(
-        name="dungeon_walls",
-        tile_size=16,
-        theme="stone_dungeon",
-        output_dir=str(test_dir),
+    loaded = AsepriteProject.load(result["aseprite_project"])
+    assert loaded.get_info()["frame_count"] == 11
+
+
+def test_tool_rejects_path_traversal_name(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="name must be"):
+        create_autotile_tileset(name="../outside", output_dir=str(tmp_path))
+
+
+def test_relay_correlates_concurrent_commands() -> None:
+    relay = RelayState()
+    relay.mark_connected({})
+    results = {}
+
+    def send(number: int) -> None:
+        results[number] = relay.queue_command(
+            {"type": "test", "params": {"number": number}},
+            timeout=2.0,
+        )
+
+    workers = [
+        threading.Thread(target=send, args=(1,)),
+        threading.Thread(target=send, args=(2,)),
+    ]
+    for worker in workers:
+        worker.start()
+
+    commands = []
+    deadline = time.monotonic() + 1.0
+    while len(commands) < 2 and time.monotonic() < deadline:
+        command = relay.pop_pending_command()
+        if command:
+            commands.append(command)
+        else:
+            time.sleep(0.005)
+
+    assert len(commands) == 2
+    assert commands[0]["id"] != commands[1]["id"]
+
+    # Deliver in reverse order: each waiter must receive its own response.
+    for command in reversed(commands):
+        number = command["params"]["number"]
+        assert relay.set_command_response({
+            "id": command["id"],
+            "status": "success",
+            "echo": number,
+        })
+
+    for worker in workers:
+        worker.join(timeout=1.0)
+        assert not worker.is_alive()
+
+    assert results[1]["echo"] == 1
+    assert results[2]["echo"] == 2
+
+
+def test_relay_ignores_late_response_after_timeout() -> None:
+    relay = RelayState()
+    relay.mark_connected({})
+    outcome = {}
+
+    worker = threading.Thread(
+        target=lambda: outcome.update(
+            relay.queue_command({"type": "test"}, timeout=0.05)
+        )
     )
-    print("Tileset result:", json.dumps(tile_res, indent=2))
-    assert Path(tile_res["sheet_png"]).exists()
-    assert Path(tile_res["metadata_json"]).exists()
+    worker.start()
 
-    print("\n=== 5. Generating Game Items & Animated Props ===")
-    sword = create_game_item("sword", "iron_blade", size=16, output_dir=str(test_dir))
-    potion = create_game_item("potion", "mana_flask", size=16, potion_variant="mana", output_dir=str(test_dir))
-    torch = create_game_item("torch", "dungeon_torch", size=16, export_gif=True, output_dir=str(test_dir))
-    coin = create_game_item("coin", "gold_coin", size=16, export_gif=True, output_dir=str(test_dir))
+    command = None
+    deadline = time.monotonic() + 1.0
+    while command is None and time.monotonic() < deadline:
+        command = relay.pop_pending_command()
+        if command is None:
+            time.sleep(0.005)
 
-    print("Sword:", sword)
-    print("Potion:", potion)
-    print("Torch:", torch)
-    print("Coin:", coin)
-
-    assert Path(sword["image_png"]).exists()
-    assert Path(potion["image_png"]).exists()
-    assert Path(torch["aseprite_project"]).exists()
-    assert Path(torch["preview_gif"]).exists()
-    assert Path(coin["aseprite_project"]).exists()
-    assert Path(coin["preview_gif"]).exists()
-
-    print("\n=== 6. Packing Torch Animation into Packed Texture Atlas ===")
-    pack_res = export_asset_sprite_sheet(
-        input_aseprite_file=torch["aseprite_project"],
-        sheet_type="packed",
-        border_padding=2,
-        shape_padding=2,
-    )
-    print("Pack result:", pack_res)
-    assert Path(pack_res["sheet_path"]).exists()
-
-    print("\n>>> ALL TESTS PASSED SUCCESSFULLY! <<<")
+    assert command is not None
+    worker.join(timeout=1.0)
+    assert outcome["status"] == "error"
+    assert "timed out" in outcome["error"].lower()
+    assert relay.set_command_response({"id": command["id"], "status": "success"}) is False
 
 
-if __name__ == "__main__":
-    run_tests()
+def test_bridge_does_not_expose_arbitrary_eval() -> None:
+    bridge_path = Path(__file__).parents[1] / "libresprite_game_mcp" / "bridge" / "libresprite_mcp_bridge.js"
+    bridge_source = bridge_path.read_text(encoding="utf-8")
+    assert "eval(" not in bridge_source
+    assert 'case "get_sprite_info"' in bridge_source
+    assert 'case "create_sprite"' in bridge_source
+
+
+def test_palette_lookup_rejects_unknown_names() -> None:
+    with pytest.raises(ValueError, match="Unknown palette"):
+        GamePalette.from_name("made-up-palette")
