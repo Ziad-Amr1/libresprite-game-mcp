@@ -22,6 +22,10 @@ dev = [
 [project.scripts]
 libresprite-game-mcp = "libresprite_game_mcp.server:main"
 
+[tool.setuptools.packages.find]
+include = ["libresprite_game_mcp*"]
+exclude = ["tests*", "test_output*"]
+
 [tool.setuptools.package-data]
 libresprite_game_mcp = ["bridge/*.js"]
 
