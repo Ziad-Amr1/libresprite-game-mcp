@@ -6,13 +6,11 @@ with zero dependency on GUI or background processes.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 from PIL import Image
 
 import aseprite
-from libresprite_game_mcp.core.palettes import GamePalette, RGBA
 
 
 class AsepriteProject:
