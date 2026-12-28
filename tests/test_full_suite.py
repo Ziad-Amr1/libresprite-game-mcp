@@ -11,6 +11,7 @@ import pytest
 from libresprite_game_mcp.bridge.http_relay import RelayRequestHandler, RelayState
 from libresprite_game_mcp.core.aseprite_file import AsepriteProject
 from libresprite_game_mcp.core.palettes import BUILTIN_PALETTES, GamePalette
+from libresprite_game_mcp.core.pixel_art_ops import PixelCanvas
 from libresprite_game_mcp.exporters.game_export import export_godot_spriteframes, export_sprite_sheet_native
 from libresprite_game_mcp.generators.character_generator import CharacterStyle, build_animated_character_project
 from libresprite_game_mcp.generators.item_generator import generate_sword_icon
@@ -172,3 +173,62 @@ def test_local_origin_allowlist_is_exact() -> None:
 def test_palette_lookup_rejects_unknown_names() -> None:
     with pytest.raises(ValueError, match="Unknown palette"):
         GamePalette.from_name("made-up-palette")
+
+
+
+def test_aseprite_project_rejects_negative_and_out_of_range_frame_indexes() -> None:
+    project = AsepriteProject(16, 16)
+    with pytest.raises(IndexError):
+        project.get_frame_image(-1)
+    with pytest.raises(IndexError):
+        project.set_frame_image(-1, "Body", PixelCanvas(16, 16).image)
+    with pytest.raises(IndexError):
+        project.get_frame_image(1)
+
+
+def test_loaded_aseprite_project_restores_animation_tag_index(tmp_path: Path) -> None:
+    project = AsepriteProject(16, 16)
+    project.add_tag("idle", 0, 0)
+    path = project.save(tmp_path / "tagged.aseprite")
+    loaded = AsepriteProject.load(path)
+    assert loaded.tags == {"idle": (0, 0)}
+
+
+def test_aseprite_project_rejects_invalid_animation_tag_ranges() -> None:
+    project = AsepriteProject(16, 16)
+    with pytest.raises(ValueError, match="frame range"):
+        project.add_tag("invalid", -1, 0)
+    with pytest.raises(ValueError, match="frame range"):
+        project.add_tag("invalid", 0, 1)
+
+
+def test_flood_fill_fills_connected_region_without_touching_other_colors() -> None:
+    canvas = PixelCanvas(4, 3, (0, 0, 0, 255))
+    canvas.put_pixel(1, 1, (255, 255, 255, 255))
+    canvas.put_pixel(2, 1, (255, 255, 255, 255))
+    canvas.flood_fill(0, 0, (255, 0, 0, 255))
+    assert canvas.get_pixel(0, 0) == (255, 0, 0, 255)
+    assert canvas.get_pixel(3, 2) == (255, 0, 0, 255)
+    assert canvas.get_pixel(1, 1) == (255, 255, 255, 255)
+
+
+def test_gpl_palette_rejects_empty_and_out_of_range_channels(tmp_path: Path) -> None:
+    empty = tmp_path / "empty.gpl"
+    empty.write_text("GIMP Palette\\nName: empty\\nColumns: 8\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no valid colors"):
+        GamePalette.from_gpl_file(empty)
+
+    invalid = tmp_path / "invalid.gpl"
+    invalid.write_text("GIMP Palette\\nName: invalid\\nColumns: 8\\n256 0 0 Red\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid GPL color channel"):
+        GamePalette.from_gpl_file(invalid)
+
+
+def test_palette_rejects_empty_color_collection() -> None:
+    with pytest.raises(ValueError, match="at least one color"):
+        GamePalette("empty", [])
+
+
+def test_bridge_declares_required_network_permission() -> None:
+    bridge_path = Path(__file__).parents[1] / "libresprite_game_mcp" / "bridge" / "libresprite_mcp_bridge.js"
+    assert bridge_path.read_text(encoding="utf-8").startswith("///permission net.fetch\\n")
