@@ -77,7 +77,8 @@ The deprecated `live_execute_js` tool remains visible for compatibility but is i
 2. Run `install_bridge_script` once.
 3. Open LibreSprite.
 4. Select **File → Scripts → libresprite_mcp_bridge.js**.
-5. Click **Connect** in the bridge dialog.
+5. If LibreSprite asks for the script's `net.fetch` permission, approve it so the bridge can communicate with the local MCP server.
+6. Click **Connect** in the bridge dialog.
 
 The relay binds only to `127.0.0.1`. Commands and results are correlated by unique IDs, so concurrent calls and late responses cannot overwrite each other. The bridge accepts an explicit command allowlist; it does not evaluate code sent by an MCP client.
 
