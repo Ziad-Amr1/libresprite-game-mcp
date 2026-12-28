@@ -417,7 +417,7 @@ def live_get_canvas_preview_image() -> MCPImage:
     """Return the active LibreSprite canvas preview as an MCP image block."""
     result = live_get_canvas_preview()
     encoded = result.get("png_base64") if isinstance(result, dict) else None
-    if result.get("status") != "success" or not isinstance(encoded, str) or not encoded:
+    if not isinstance(result, dict) or result.get("status") != "success" or not isinstance(encoded, str) or not encoded:
         detail = result.get("error", "LibreSprite returned no PNG preview.") if isinstance(result, dict) else "Invalid relay response."
         raise RuntimeError(detail)
     try:
