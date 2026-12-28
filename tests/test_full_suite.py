@@ -20,7 +20,8 @@ from libresprite_game_mcp.exporters.game_export import export_godot_spriteframes
 from libresprite_game_mcp.generators.character_generator import CharacterStyle, build_animated_character_project
 from libresprite_game_mcp.generators.item_generator import generate_sword_icon
 from libresprite_game_mcp.generators.tileset_generator import build_autotile_3x3_sheet
-from libresprite_game_mcp.server import create_autotile_tileset, create_character_sprite
+from libresprite_game_mcp.server import create_autotile_tileset, create_character_sprite, export_asset_sprite_sheet
+import libresprite_game_mcp.server as server_module
 
 
 def test_character_uses_requested_palette_and_keeps_animation_tags() -> None:
@@ -304,3 +305,37 @@ def test_bridge_script_uses_tokenized_poll_and_result_urls() -> None:
     assert "__MCP_RELAY_TOKEN__" in bridge_source
     assert '"/poll?token="' in bridge_source
     assert '"/result?token="' in bridge_source
+
+
+
+def test_python_export_fallback_reports_mode_and_rejects_unsupported_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class MissingCLI:
+        def is_available(self) -> bool:
+            return False
+
+    monkeypatch.setattr(server_module, "LibreSpriteCLI", MissingCLI)
+    source = AsepriteProject(16, 16)
+    input_path = source.save(tmp_path / "source.aseprite")
+
+    result = export_asset_sprite_sheet(
+        str(input_path),
+        sheet_type="horizontal",
+        border_padding=2,
+        shape_padding=2,
+        output_png=str(tmp_path / "sheet.png"),
+        output_json=str(tmp_path / "sheet.json"),
+    )
+    assert result["mode"] == "python_native_fallback"
+    assert Path(result["sheet_path"]).is_file()
+
+    with pytest.raises(RuntimeError, match="horizontal 1x"):
+        export_asset_sprite_sheet(str(input_path), sheet_type="packed")
+    with pytest.raises(RuntimeError, match="separate padding"):
+        export_asset_sprite_sheet(str(input_path), sheet_type="horizontal", border_padding=1, shape_padding=2)
+
+
+def test_status_reports_relay_startup_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(server_module, "ensure_relay_running", lambda: (_ for _ in ()).throw(RuntimeError("port already in use")))
+    status = server_module.get_libresprite_status()
+    assert status["live_gui_connected"] is False
+    assert "port already in use" in status["relay_error"]
