@@ -1,9 +1,10 @@
 """
-Cross-platform LibreSprite discovery and application paths.
+Cross-platform LibreSprite discovery, application paths and local relay credentials.
 """
 from __future__ import annotations
 
 import os
+import secrets
 import shutil
 import sys
 from pathlib import Path
@@ -11,8 +12,6 @@ from typing import Optional
 
 DEFAULT_PORT = 64823
 
-# Standard installation locations. Custom/local paths should be configured with
-# LIBRESPRITE_EXE rather than committed into the source tree.
 CANDIDATE_PATHS = [
     r"C:\Program Files\LibreSprite\libresprite.exe",
     r"C:\Program Files (x86)\LibreSprite\libresprite.exe",
@@ -25,7 +24,7 @@ CANDIDATE_PATHS = [
 
 
 def find_libresprite_executable() -> Optional[str]:
-    """Find a LibreSprite executable using an explicit override, known paths or PATH."""
+    """Find LibreSprite using an explicit override, known paths or PATH."""
     env_path = os.environ.get("LIBRESPRITE_EXE")
     if env_path:
         expanded = Path(env_path).expanduser()
@@ -54,8 +53,33 @@ def get_libresprite_scripts_dir() -> Path:
     return scripts_dir
 
 
+def get_relay_token() -> str:
+    """Load or atomically create a persistent, per-user bridge authentication token."""
+    token_path = get_libresprite_scripts_dir() / ".libresprite-game-mcp-token"
+    try:
+        token = token_path.read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        token = secrets.token_urlsafe(32)
+        try:
+            descriptor = os.open(str(token_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            token = token_path.read_text(encoding="ascii").strip()
+        else:
+            with os.fdopen(descriptor, "w", encoding="ascii") as stream:
+                stream.write(token + "\n")
+    if len(token) < 40 or any(char.isspace() for char in token):
+        raise RuntimeError(f"Invalid relay token file: {token_path}")
+    try:
+        token_path.chmod(0o600)
+    except OSError:
+        # Windows ACLs, rather than POSIX mode bits, govern access there.
+        pass
+    return token
+
+
 def get_default_assets_dir() -> Path:
-    """Return the default project-local game assets directory."""
-    directory = Path.cwd() / "game_assets"
+    """Return the configured asset directory, defaulting to ./game_assets."""
+    configured = os.environ.get("LIBRESPRITE_ASSETS_DIR")
+    directory = Path(configured).expanduser().resolve() if configured else (Path.cwd() / "game_assets").resolve()
     directory.mkdir(parents=True, exist_ok=True)
     return directory
