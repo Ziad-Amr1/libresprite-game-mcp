@@ -1,8 +1,6 @@
 """
 Local HTTP relay between the MCP server and the LibreSprite GUI bridge.
-
-The relay only listens on loopback. Commands are correlated by ID so concurrent
-MCP calls cannot overwrite each other's response or consume stale results.
+Commands are correlated by ID and the HTTP server listens on loopback only.
 """
 from __future__ import annotations
 
@@ -100,7 +98,7 @@ class RelayState:
                     return command
 
     def set_command_response(self, response: Dict[str, Any]) -> bool:
-        """Deliver a result to the matching waiter; ignore unknown/late IDs."""
+        """Deliver a result to the matching waiter; ignore unknown and late IDs."""
         command_id = response.get("id")
         if not isinstance(command_id, str):
             return False
@@ -132,12 +130,6 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         return
 
-    def _is_loopback_client(self) -> bool:
-        try:
-            return ipaddress.ip_address(self.client_address[0]).is_loopback
-        except ValueError:
-            return False
-
     @staticmethod
     def _is_allowed_origin(origin: Optional[str]) -> bool:
         if origin in (None, "", "null"):
@@ -152,6 +144,15 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
             )
         except ValueError:
             return False
+
+    def _is_loopback_client(self) -> bool:
+        try:
+            address_is_local = ipaddress.ip_address(self.client_address[0]).is_loopback
+        except ValueError:
+            return False
+        # Checking Origin as well as the remote address prevents ordinary
+        # websites from issuing browser-based requests to this local service.
+        return address_is_local and self._is_allowed_origin(self.headers.get("Origin"))
 
     def _send_json(self, data: Dict[str, Any], status: int = 200) -> None:
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -192,7 +193,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:
         if not self._is_loopback_client():
-            self._send_json({"status": "error", "error": "Loopback clients only."}, 403)
+            self._send_json({"status": "error", "error": "Local clients and localhost origins only."}, 403)
             return
         self.send_response(204)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -200,7 +201,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin == "null":
             self.send_header("Access-Control-Allow-Origin", "null")
-        elif origin and self._is_allowed_origin(origin):
+        elif origin:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Connection", "close")
@@ -208,7 +209,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if not self._is_loopback_client():
-            self._send_json({"status": "error", "error": "Loopback clients only."}, 403)
+            self._send_json({"status": "error", "error": "Local clients and localhost origins only."}, 403)
             return
         if urlsplit(self.path).path in ("/status", "/health"):
             self._send_json(state.snapshot())
@@ -217,13 +218,12 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if not self._is_loopback_client():
-            self._send_json({"status": "error", "error": "Loopback clients only."}, 403)
+            self._send_json({"status": "error", "error": "Local clients and localhost origins only."}, 403)
             return
         path = urlsplit(self.path).path
         body = self._read_json()
         if body is None:
             return
-
         if path == "/poll":
             state.mark_connected(body.get("client_info"))
             self._send_json({"command": state.pop_pending_command()})

@@ -8,28 +8,19 @@ from pathlib import Path
 
 import pytest
 
-from libresprite_game_mcp.bridge.http_relay import RelayState
+from libresprite_game_mcp.bridge.http_relay import RelayRequestHandler, RelayState
 from libresprite_game_mcp.core.aseprite_file import AsepriteProject
 from libresprite_game_mcp.core.palettes import BUILTIN_PALETTES, GamePalette
-from libresprite_game_mcp.exporters.game_export import (
-    export_godot_spriteframes,
-    export_sprite_sheet_native,
-)
-from libresprite_game_mcp.generators.character_generator import (
-    CharacterStyle,
-    build_animated_character_project,
-)
+from libresprite_game_mcp.exporters.game_export import export_godot_spriteframes, export_sprite_sheet_native
+from libresprite_game_mcp.generators.character_generator import CharacterStyle, build_animated_character_project
+from libresprite_game_mcp.generators.item_generator import generate_sword_icon
 from libresprite_game_mcp.generators.tileset_generator import build_autotile_3x3_sheet
-from libresprite_game_mcp.server import (
-    create_autotile_tileset,
-    create_character_sprite,
-)
+from libresprite_game_mcp.server import create_autotile_tileset, create_character_sprite
 
 
 def test_character_uses_requested_palette_and_keeps_animation_tags() -> None:
     style = CharacterStyle(shirt="#ff0000", skin="#00ff00", hair="#123456")
     project = build_animated_character_project(16, 16, style, "pico-8")
-
     palette_rgb = {
         tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
         for color in BUILTIN_PALETTES["pico-8"]
@@ -66,38 +57,35 @@ def test_native_sheet_and_godot_resource_have_matching_atlas_regions(tmp_path: P
     png_path = tmp_path / "hero_sheet.png"
     json_path = tmp_path / "hero_sheet.json"
     tres_path = tmp_path / "hero_spriteframes.tres"
-
     metadata = export_sprite_sheet_native(project, png_path, json_path, padding=1)
     export_godot_spriteframes(project, "res://hero_sheet.png", tres_path, fps=10, padding=1)
 
     assert metadata["frames_count"] == 11
     sheet_data = json.loads(json_path.read_text(encoding="utf-8"))
     assert sheet_data["frames"]["frame_000"]["frame"] == {"x": 1, "y": 1, "w": 16, "h": 16}
-
     resource = tres_path.read_text(encoding="utf-8")
     assert '[sub_resource type="AtlasTexture" id="AtlasTexture_0"]' in resource
     assert 'region = Rect2(1, 1, 16, 16)' in resource
     assert 'SubResource("AtlasTexture_10")' in resource
-    assert '"duration": 3.000000' in resource  # 300 ms at 10 fps
+    assert '"duration": 3.000000' in resource
     assert resource.count('[sub_resource type="AtlasTexture"') == 11
 
 
 def test_character_tool_creates_godot_ready_outputs(tmp_path: Path) -> None:
     result = create_character_sprite(
-        name="test_hero",
-        width=32,
-        height=32,
-        palette_name="db16",
-        export_sheet=False,
-        export_gif=True,
-        export_godot=True,
-        output_dir=str(tmp_path),
+        name="test_hero", width=32, height=32, palette_name="db16",
+        export_sheet=False, export_gif=True, export_godot=True, output_dir=str(tmp_path),
     )
     for key in ("aseprite_project", "sheet_png", "sheet_json", "preview_gif", "godot_spriteframes"):
         assert Path(result[key]).is_file()
-
     loaded = AsepriteProject.load(result["aseprite_project"])
     assert loaded.get_info()["frame_count"] == 11
+
+
+def test_sword_generation_scales_without_clipping() -> None:
+    image = generate_sword_icon(32)
+    assert image.size == (32, 32)
+    assert image.getbbox() is not None
 
 
 def test_tool_rejects_path_traversal_name(tmp_path: Path) -> None:
@@ -112,14 +100,10 @@ def test_relay_correlates_concurrent_commands() -> None:
 
     def send(number: int) -> None:
         results[number] = relay.queue_command(
-            {"type": "test", "params": {"number": number}},
-            timeout=2.0,
+            {"type": "test", "params": {"number": number}}, timeout=2.0
         )
 
-    workers = [
-        threading.Thread(target=send, args=(1,)),
-        threading.Thread(target=send, args=(2,)),
-    ]
+    workers = [threading.Thread(target=send, args=(1,)), threading.Thread(target=send, args=(2,))]
     for worker in workers:
         worker.start()
 
@@ -134,20 +118,13 @@ def test_relay_correlates_concurrent_commands() -> None:
 
     assert len(commands) == 2
     assert commands[0]["id"] != commands[1]["id"]
-
-    # Deliver in reverse order: each waiter must receive its own response.
     for command in reversed(commands):
         number = command["params"]["number"]
-        assert relay.set_command_response({
-            "id": command["id"],
-            "status": "success",
-            "echo": number,
-        })
+        assert relay.set_command_response({"id": command["id"], "status": "success", "echo": number})
 
     for worker in workers:
         worker.join(timeout=1.0)
         assert not worker.is_alive()
-
     assert results[1]["echo"] == 1
     assert results[2]["echo"] == 2
 
@@ -156,11 +133,8 @@ def test_relay_ignores_late_response_after_timeout() -> None:
     relay = RelayState()
     relay.mark_connected({})
     outcome = {}
-
     worker = threading.Thread(
-        target=lambda: outcome.update(
-            relay.queue_command({"type": "test"}, timeout=0.05)
-        )
+        target=lambda: outcome.update(relay.queue_command({"type": "test"}, timeout=0.05))
     )
     worker.start()
 
@@ -184,6 +158,15 @@ def test_bridge_does_not_expose_arbitrary_eval() -> None:
     assert "eval(" not in bridge_source
     assert 'case "get_sprite_info"' in bridge_source
     assert 'case "create_sprite"' in bridge_source
+
+
+def test_local_origin_allowlist_is_exact() -> None:
+    assert RelayRequestHandler._is_allowed_origin(None)
+    assert RelayRequestHandler._is_allowed_origin("null")
+    assert RelayRequestHandler._is_allowed_origin("http://localhost:5173")
+    assert RelayRequestHandler._is_allowed_origin("http://127.0.0.1:3000")
+    assert not RelayRequestHandler._is_allowed_origin("http://localhost.attacker.example")
+    assert not RelayRequestHandler._is_allowed_origin("https://localhost")
 
 
 def test_palette_lookup_rejects_unknown_names() -> None:
