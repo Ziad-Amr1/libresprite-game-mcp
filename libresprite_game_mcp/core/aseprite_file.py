@@ -160,7 +160,7 @@ class AsepriteProject:
             "width": self.width,
             "height": self.height,
             "frame_count": len(self.sprite.frames),
-            "layers": [l.name for l in self.sprite.layers],
+            "layers": [layer.name for layer in self.sprite.layers],
             "tags": tag_list,
         }
 
