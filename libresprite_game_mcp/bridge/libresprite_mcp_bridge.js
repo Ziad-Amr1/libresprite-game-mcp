@@ -11,6 +11,8 @@ var mcpBridge = {
     pollKey: "mcp_poll",
     resultKey: "mcp_result",
     dialog: null,
+    pollInFlight: false,
+    pollTimer: null,
 
     init: function() {
         var self = this;
@@ -35,6 +37,11 @@ var mcpBridge = {
 
     stop: function() {
         this.connected = false;
+        this.pollInFlight = false;
+        if (this.pollTimer !== null) {
+            clearTimeout(this.pollTimer);
+            this.pollTimer = null;
+        }
     },
 
     getSpriteInfo: function() {
@@ -50,12 +57,15 @@ var mcpBridge = {
     },
 
     poll: function() {
-        if (!this.connected) return;
+        if (!this.connected || this.pollInFlight) return;
+        this.pollInFlight = true;
         var info = this.getSpriteInfo();
         storage.fetch(
-            MCP_ENDPOINT + "/poll?token=" + encodeURIComponent(MCP_RELAY_TOKEN),
+            MCP_ENDPOINT + "/poll",
             this.pollKey,
             "",
+            "Authorization",
+            "Bearer " + MCP_RELAY_TOKEN,
             "POST",
             JSON.stringify({ client_info: info }),
             "Content-Type",
@@ -66,9 +76,11 @@ var mcpBridge = {
     sendResult: function(commandId, resultData) {
         resultData.id = commandId;
         storage.fetch(
-            MCP_ENDPOINT + "/result?token=" + encodeURIComponent(MCP_RELAY_TOKEN),
+            MCP_ENDPOINT + "/result",
             this.resultKey,
             "",
+            "Authorization",
+            "Bearer " + MCP_RELAY_TOKEN,
             "POST",
             JSON.stringify(resultData),
             "Content-Type",
@@ -150,19 +162,23 @@ function onEvent(event) {
     if (event === "init") {
         mcpBridge.init();
     } else if (event === "mcp_poll_fetch") {
+        mcpBridge.pollInFlight = false;
+        var status = Number(storage.get(mcpBridge.pollKey + "_status"));
         var raw = storage.get(mcpBridge.pollKey);
         try {
-            var data = JSON.parse(raw);
-            if (data && data.command) {
-                mcpBridge.executeCommand(data.command);
+            if (status >= 200 && status < 300) {
+                var data = JSON.parse(raw);
+                if (data && data.command) mcpBridge.executeCommand(data.command);
             }
         } catch (error) {
-            // Ignore malformed poll responses; the next heartbeat will retry.
+            // A scheduled retry restores the session after malformed responses.
         }
         if (mcpBridge.connected) {
-            app.yield("mcp_next_tick", 6);
+            var delay = status >= 200 && status < 300 ? 250 : 1000;
+            mcpBridge.pollTimer = setTimeout(function() {
+                mcpBridge.pollTimer = null;
+                mcpBridge.poll();
+            }, delay);
         }
-    } else if (event === "mcp_next_tick") {
-        mcpBridge.poll();
     }
 }

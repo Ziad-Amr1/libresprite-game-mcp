@@ -101,7 +101,7 @@ def draw_autotile_cell(
     return canvas.image
 
 
-def build_autotile_3x3_sheet(
+def build_autotile_4x3_sheet(
     tile_size: int = 16,
     theme_name: str = "grass_dirt",
     seed: int = 0,
@@ -124,7 +124,9 @@ def build_autotile_3x3_sheet(
     ]
     composite = Image.new("RGBA", (tile_size * 4, tile_size * 3), (0, 0, 0, 0))
     metadata = {
+        "layout": "4x3",
         "tile_size": tile_size,
+        "tile_count": 12,
         "columns": 4,
         "rows": 3,
         "theme": theme_name,
@@ -148,3 +150,12 @@ def build_autotile_3x3_sheet(
             })
 
     return composite, metadata
+
+
+def build_autotile_3x3_sheet(
+    tile_size: int = 16,
+    theme_name: str = "grass_dirt",
+    seed: int = 0,
+) -> Tuple[Image.Image, Dict]:
+    """Backward-compatible alias for the 4x3 sheet (3x3 perimeter + island column)."""
+    return build_autotile_4x3_sheet(tile_size, theme_name, seed)

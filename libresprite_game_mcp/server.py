@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import logging
 import re
+import os
+import tempfile
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -24,7 +26,7 @@ from libresprite_game_mcp.generators.character_generator import (
     CharacterStyle,
     build_animated_character_project,
 )
-from libresprite_game_mcp.generators.tileset_generator import build_autotile_3x3_sheet
+from libresprite_game_mcp.generators.tileset_generator import build_autotile_4x3_sheet
 from libresprite_game_mcp.generators.item_generator import (
     generate_sword_icon,
     generate_potion_icon,
@@ -111,12 +113,19 @@ def install_bridge_script() -> str:
     if not token:
         raise RuntimeError("Relay token is unavailable; the local relay did not initialize.")
     bridge_source = bridge_source.replace("__MCP_RELAY_TOKEN__", token)
-    destination.write_text(bridge_source, encoding="utf-8")
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".libresprite-mcp-bridge-", suffix=".tmp", dir=str(scripts_dir))
+    temporary_path = Path(temporary_name)
     try:
-        destination.chmod(0o600)
-    except OSError:
-        # Windows user-profile ACLs govern access when POSIX mode bits are unavailable.
-        pass
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(bridge_source)
+        os.replace(temporary_path, destination)
+        try:
+            destination.chmod(0o600)
+        except OSError:
+            # Windows user-profile ACLs govern access when POSIX mode bits are unavailable.
+            pass
+    finally:
+        temporary_path.unlink(missing_ok=True)
     return (
         f"Authenticated bridge installed at {destination}. Restart the bridge script in LibreSprite "
         "using File > Scripts > libresprite_mcp_bridge.js."
@@ -246,7 +255,7 @@ def create_autotile_tileset(
     _validate_int(seed, "seed", 0, 2**32 - 1)
     out_dir = _output_dir(output_dir)
 
-    sheet_image, metadata = build_autotile_3x3_sheet(tile_size, theme, seed)
+    sheet_image, metadata = build_autotile_4x3_sheet(tile_size, theme, seed)
     png_path = out_dir / f"{name}.png"
     json_path = out_dir / f"{name}.json"
     sheet_image.save(png_path)
@@ -260,6 +269,10 @@ def create_autotile_tileset(
         "seed": seed,
         "sheet_png": str(png_path),
         "metadata_json": str(json_path),
+        "layout": metadata["layout"],
+        "columns": metadata["columns"],
+        "rows": metadata["rows"],
+        "tile_count": metadata["tile_count"],
         "total_tiles": len(metadata["tiles"]),
     }
 
@@ -423,7 +436,10 @@ def live_execute_js(code: str) -> Dict:
 
 
 def main() -> None:
-    ensure_relay_running()
+    try:
+        ensure_relay_running()
+    except RuntimeError as exc:
+        logger.warning("Live GUI relay unavailable; starting batch MCP tools anyway: %s", exc)
     mcp.run()
 
 

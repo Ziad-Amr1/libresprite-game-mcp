@@ -13,7 +13,7 @@ A Python **Model Context Protocol (MCP)** server for generating, inspecting, edi
 
 ## Requirements
 
-- Python **3.12 or later**.
+- Python **3.12 or later** (the supported and CI-tested interpreter floor for this release).
 - LibreSprite is optional for Python-native generation and exports, but required for CLI-specific packing options and the live GUI bridge.
 - The package currently uses the MCP Python SDK 1.x FastMCP API and pins the SDK below 2.0 until a dedicated migration is implemented.
 
@@ -80,13 +80,13 @@ The deprecated `live_execute_js` tool remains visible for compatibility but is i
 5. If LibreSprite asks for the script's `net.fetch` permission, approve it so the bridge can communicate with the local MCP server.
 6. Click **Connect** in the bridge dialog.
 
-The relay binds only to `127.0.0.1` and requires a random per-user token embedded into the installed bridge script. The token is stored in the LibreSprite scripts directory with owner-only permissions where supported. If the token file is deleted, the next relay check rotates the token; reinstall the bridge script afterward. Commands and results are correlated by unique IDs, so concurrent calls and late responses cannot overwrite each other. The bridge accepts an explicit command allowlist; it does not evaluate code sent by an MCP client.
+The relay binds only to `127.0.0.1` and requires a random per-user token embedded into the installed bridge script. The token is stored in the LibreSprite scripts directory with owner-only permissions where supported and is sent in an `Authorization: Bearer` header rather than the request URL. If the token file is deleted, the next relay check rotates the token; reinstall the bridge script afterward. Commands and results are correlated by unique IDs, so concurrent calls and late responses cannot overwrite each other. The bridge polls again after each response using a timer rather than `app.yield`, whose arguments are ignored by newer LibreSprite builds. The bridge accepts an explicit command allowlist; it does not evaluate code sent by an MCP client.
 
 ## Generation notes
 
 - Character canvas dimensions must be multiples of 16 and between 16 and 256 pixels.
 - The requested character palette is applied to the generated pixels. Pass `palette_name=null` to preserve supplied custom colors.
-- Tileset generation accepts a seed from 0 to 4,294,967,295. Reusing the same seed and inputs reproduces the same tile sheet.
+- Tileset generation produces a 4×3 sheet (a 3×3 perimeter plus an island column) and accepts a seed from 0 to 4,294,967,295. Metadata explicitly reports `layout`, `columns`, `rows` and `tile_count`. Reusing the same seed and inputs reproduces the same tile sheet. The old `build_autotile_3x3_sheet` name remains as a compatibility alias; new code should use `build_autotile_4x3_sheet`.
 - Godot export creates explicit `AtlasTexture` subresources. The generated sheet uses a horizontal layout with one-pixel padding, and the `.tres` file references it as `res://<sheet-name>`. Keep the PNG and `.tres` in the same Godot project directory (or adjust the resource path after export).
 
 ## Output structure
@@ -106,6 +106,8 @@ game_assets/
 
 Regression tests run without a GUI or installed LibreSprite binary. They cover palette application, deterministic tilesets, Godot atlas references, command correlation/timeouts, path validation and bridge command restrictions. GitHub Actions tests Python 3.12.
 
-## License
+## Version and license
+
+This source tree reports version **1.1.1**. Python 3.12 is the minimum supported version for this release and is exercised in CI.
 
 No license file is currently included. Choose and add an explicit license before redistributing or accepting external contributions.

@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from libresprite_game_mcp.config import DEFAULT_PORT, get_relay_token
 
-MAX_REQUEST_BYTES = 1_048_576
+MAX_REQUEST_BYTES = 32 * 1024 * 1024
 
 
 @dataclass
@@ -46,6 +46,19 @@ class RelayState:
             self.last_ping = time.monotonic()
             self.client_info = dict(client_info) if isinstance(client_info, dict) else {}
 
+    def _discard_queued_command(self, command_id: str) -> None:
+        """Remove a timed-out command without disturbing the order of live work."""
+        retained = []
+        while True:
+            try:
+                queued = self._queue.get_nowait()
+            except queue.Empty:
+                break
+            if queued.get("id") != command_id:
+                retained.append(queued)
+        for queued in retained:
+            self._queue.put(queued)
+
     def queue_command(self, cmd_data: Dict[str, Any], timeout: float = 10.0) -> Dict[str, Any]:
         """Queue a command and wait only for the response carrying its ID."""
         if not self.is_alive():
@@ -65,8 +78,10 @@ class RelayState:
 
         if not pending.event.wait(timeout=timeout):
             with self.lock:
-                self._commands.pop(command_id, None)
-            return {"status": "error", "error": f"Command timed out after {timeout:g}s.", "command_id": command_id}
+                if not pending.event.is_set():
+                    self._commands.pop(command_id, None)
+                    self._discard_queued_command(command_id)
+                    return {"status": "error", "error": f"Command timed out after {timeout:g}s.", "command_id": command_id}
 
         with self.lock:
             self._commands.pop(command_id, None)
@@ -143,7 +158,12 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         return local and self._is_allowed_origin(self.headers.get("Origin"))
 
     def _has_valid_token(self) -> bool:
-        supplied = parse_qs(urlsplit(self.path).query).get("token", [""])[0]
+        authorization = self.headers.get("Authorization", "")
+        if authorization.startswith("Bearer "):
+            supplied = authorization[7:].strip()
+        else:
+            # Keep accepting query tokens for already-installed older bridge scripts.
+            supplied = parse_qs(urlsplit(self.path).query).get("token", [""])[0]
         expected = global_relay.token or ""
         return bool(expected) and hmac.compare_digest(supplied, expected)
 
@@ -199,7 +219,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
             return
         self.send_response(204)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         origin = self.headers.get("Origin")
         if origin:
             self.send_header("Access-Control-Allow-Origin", origin)

@@ -105,11 +105,11 @@ def generate_character_frame(
     legs_h = 3 * scale
 
     canvas_clothes.draw_rect(
-        mid_x - 3 * scale, legs_y, 2 * scale, max(scale, (legs_h + leg_l_offset) * scale),
+        mid_x - 3 * scale, legs_y, 2 * scale, max(scale, (3 + leg_l_offset) * scale),
         fill=style.pants, outline=style.pants_shadow,
     )
     canvas_clothes.draw_rect(
-        mid_x + scale, legs_y, 2 * scale, max(scale, (legs_h + leg_r_offset) * scale),
+        mid_x + scale, legs_y, 2 * scale, max(scale, (3 + leg_r_offset) * scale),
         fill=style.pants, outline=style.pants_shadow,
     )
     canvas_clothes.draw_rect(

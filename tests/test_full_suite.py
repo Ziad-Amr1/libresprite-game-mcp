@@ -18,9 +18,15 @@ from libresprite_game_mcp.core.aseprite_file import AsepriteProject
 from libresprite_game_mcp.core.palettes import BUILTIN_PALETTES, GamePalette
 from libresprite_game_mcp.core.pixel_art_ops import PixelCanvas
 from libresprite_game_mcp.exporters.game_export import export_godot_spriteframes, export_sprite_sheet_native
-from libresprite_game_mcp.generators.character_generator import CharacterStyle, build_animated_character_project
-from libresprite_game_mcp.generators.item_generator import generate_sword_icon
-from libresprite_game_mcp.generators.tileset_generator import build_autotile_3x3_sheet
+from libresprite_game_mcp.generators.character_generator import (
+    CharacterStyle, build_animated_character_project, generate_character_frame,
+)
+from libresprite_game_mcp.generators.item_generator import (
+    build_animated_coin_project, build_animated_torch_project, generate_sword_icon,
+)
+from libresprite_game_mcp.generators.tileset_generator import (
+    build_autotile_3x3_sheet, build_autotile_4x3_sheet,
+)
 from libresprite_game_mcp.server import create_autotile_tileset, create_character_sprite, export_asset_sprite_sheet
 import libresprite_game_mcp.server as server_module
 
@@ -33,7 +39,9 @@ def test_character_uses_requested_palette_and_keeps_animation_tags() -> None:
         for color in BUILTIN_PALETTES["pico-8"]
     }
     for frame in project.get_all_frame_images():
-        for red, green, blue, alpha in frame.getdata():
+        pixel_bytes = frame.tobytes()
+        for offset in range(0, len(pixel_bytes), 4):
+            red, green, blue, alpha = pixel_bytes[offset:offset + 4]
             if alpha:
                 assert (red, green, blue) in palette_rgb
 
@@ -93,10 +101,39 @@ def test_character_tool_creates_godot_ready_outputs(tmp_path: Path) -> None:
     assert loaded.get_info()["frame_count"] == 11
 
 
-def test_sword_generation_scales_without_clipping() -> None:
-    image = generate_sword_icon(32)
-    assert image.size == (32, 32)
-    assert image.getbbox() is not None
+def test_sword_generation_scales_as_complete_pixels_without_gaps() -> None:
+    base = generate_sword_icon(16)
+    for size in (32, 48, 64):
+        image = generate_sword_icon(size)
+        expected = base.resize((size, size), Image.Resampling.NEAREST)
+        assert image.size == (size, size)
+        assert image.tobytes() == expected.tobytes()
+        assert image.getbbox() is not None
+
+
+def test_character_legs_are_not_double_scaled_or_clipped() -> None:
+    pants_rgb = (78, 74, 78)
+    for size in (16, 32, 48, 64):
+        for action, frame_step in (("idle", 0), ("walk", 0), ("walk", 2), ("attack", 1), ("hurt", 0)):
+            layers = generate_character_frame(size, size, action=action, frame_step=frame_step)
+            pixels = layers["Clothes"].load()
+            pant_rows = [
+                y for y in range(size) for x in range(size)
+                if pixels[x, y][3] and pixels[x, y][:3] == pants_rgb
+            ]
+            assert pant_rows, f"No pants pixels for {size}px {action}/{frame_step}"
+            assert max(pant_rows) < size - 1, f"Pants clipped at {size}px {action}/{frame_step}"
+
+
+def test_canonical_tileset_name_and_metadata_match_the_4x3_layout() -> None:
+    image, metadata = build_autotile_4x3_sheet(16, "grass_dirt", seed=7)
+    legacy_image, legacy_metadata = build_autotile_3x3_sheet(16, "grass_dirt", seed=7)
+    assert image.size == (64, 48)
+    assert metadata["layout"] == "4x3"
+    assert metadata["columns"] == 4 and metadata["rows"] == 3
+    assert metadata["tile_count"] == len(metadata["tiles"]) == 12
+    assert image.tobytes() == legacy_image.tobytes()
+    assert metadata == legacy_metadata
 
 
 def test_tool_rejects_path_traversal_name(tmp_path: Path) -> None:
@@ -138,6 +175,21 @@ def test_relay_correlates_concurrent_commands() -> None:
         assert not worker.is_alive()
     assert results[1]["echo"] == 1
     assert results[2]["echo"] == 2
+
+
+def test_relay_timeout_purges_unpolled_queue_entry() -> None:
+    relay = RelayState()
+    relay.mark_connected({})
+    outcome = {}
+    worker = threading.Thread(
+        target=lambda: outcome.update(relay.queue_command({"type": "never_polled"}, timeout=0.05))
+    )
+    worker.start()
+    worker.join(timeout=1.0)
+    assert not worker.is_alive()
+    assert outcome["status"] == "error"
+    assert relay._queue.qsize() == 0
+    assert relay._commands == {}
 
 
 def test_relay_ignores_late_response_after_timeout() -> None:
@@ -300,12 +352,16 @@ def test_asset_output_directory_honors_environment_override(tmp_path: Path, monk
     assert target.is_dir()
 
 
-def test_bridge_script_uses_tokenized_poll_and_result_urls() -> None:
+def test_bridge_sends_relay_token_in_authorization_header_and_keeps_polling() -> None:
     bridge_path = Path(__file__).parents[1] / "libresprite_game_mcp" / "bridge" / "libresprite_mcp_bridge.js"
     bridge_source = bridge_path.read_text(encoding="utf-8")
     assert "__MCP_RELAY_TOKEN__" in bridge_source
-    assert '"/poll?token="' in bridge_source
-    assert '"/result?token="' in bridge_source
+    assert '"/poll?token="' not in bridge_source
+    assert '"/result?token="' not in bridge_source
+    assert '"Authorization"' in bridge_source
+    assert '"Bearer " + MCP_RELAY_TOKEN' in bridge_source
+    assert "setTimeout(function()" in bridge_source
+    assert 'app.yield("mcp_next_tick"' not in bridge_source
 
 
 
@@ -373,3 +429,64 @@ def test_relay_restarts_when_persisted_token_is_rotated(tmp_path: Path, monkeypa
         assert relay_module.global_relay.token != first_token
     finally:
         relay_module.global_relay.stop()
+
+
+def test_relay_accepts_bearer_header_without_query_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    relay = RelayServer(port=0, token="h" * 48)
+    monkeypatch.setattr(relay_module, "global_relay", relay)
+    relay.start()
+    address = f"http://127.0.0.1:{relay.server.server_address[1]}/status"
+    try:
+        request = urllib.request.Request(
+            address,
+            headers={"Origin": "null", "Authorization": "Bearer " + ("h" * 48)},
+        )
+        with urllib.request.urlopen(request, timeout=2) as response:
+            assert response.status == 200
+            assert response.headers.get("Access-Control-Allow-Origin") == "null"
+            assert json.loads(response.read())["connected"] is False
+    finally:
+        relay.stop()
+
+
+def test_relay_body_limit_allows_large_canvas_previews() -> None:
+    assert relay_module.MAX_REQUEST_BYTES >= 32 * 1024 * 1024
+
+
+def test_main_starts_batch_tools_when_relay_port_is_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    called = []
+    monkeypatch.setattr(
+        server_module, "ensure_relay_running",
+        lambda: (_ for _ in ()).throw(RuntimeError("port already in use")),
+    )
+    monkeypatch.setattr(server_module.mcp, "run", lambda: called.append(True))
+    server_module.main()
+    assert called == [True]
+
+
+def test_non_ascii_relay_token_fails_with_actionable_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    token_dir = tmp_path / "scripts"
+    token_dir.mkdir()
+    (token_dir / ".libresprite-game-mcp-token").write_bytes(bytes([255, 254]))
+    monkeypatch.setattr(config_module, "get_libresprite_scripts_dir", lambda: token_dir)
+    with pytest.raises(RuntimeError, match="not valid ASCII"):
+        config_module.get_relay_token()
+
+
+@pytest.mark.parametrize(
+    ("builder", "expected_layer"),
+    ((build_animated_torch_project, "Torch"), (build_animated_coin_project, "Coin")),
+)
+def test_animated_props_do_not_keep_an_empty_default_layer(builder, expected_layer: str) -> None:
+    project = builder(32)
+    assert [layer.name for layer in project.sprite.layers] == [expected_layer]
+    assert project.sprite.frames[0].cel(project.sprite.layers[0]) is not None
+
+
+def test_loaded_project_appends_instead_of_reusing_frame_zero(tmp_path: Path) -> None:
+    project = AsepriteProject(16, 16)
+    image = Image.new("RGBA", (16, 16), (255, 0, 0, 255))
+    project.add_animation_frame(layer_images={"Body": image})
+    loaded = AsepriteProject.load(project.save(tmp_path / "loaded.aseprite"))
+    loaded.add_animation_frame(layer_images={"Body": image})
+    assert len(loaded.sprite.frames) == 2

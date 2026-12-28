@@ -23,6 +23,9 @@ class AsepriteProject:
         # Default layer is created by Sprite constructor
         self.layers: Dict[str, aseprite.Layer] = {self.sprite.layers[0].name: self.sprite.layers[0]}
         self.tags: Dict[str, Tuple[int, int]] = {}
+        # A fresh project may reuse its constructor-created first frame once.
+        # Loaded projects always append, even when frame zero is blank.
+        self._reuse_initial_frame = True
 
     @classmethod
     def load(cls, file_path: Union[str, Path]) -> "AsepriteProject":
@@ -36,6 +39,7 @@ class AsepriteProject:
         proj.sprite = sprite
         proj.layers = {layer.name: layer for layer in sprite.layers}
         proj.tags = {tag.name: (tag.from_frame, tag.to_frame) for tag in sprite.tags}
+        proj._reuse_initial_frame = False
         return proj
 
     def set_layer_name(self, old_name: str, new_name: str) -> None:
@@ -63,18 +67,30 @@ class AsepriteProject:
         Returns the new frame index.
         """
         frame_idx = len(self.sprite.frames)
-        # If frame 0 is empty, populate frame 0; otherwise add_frame
-        if frame_idx == 1 and not hasattr(self, "_frame_0_initialized"):
+        if self._reuse_initial_frame and frame_idx == 1:
             frame = self.sprite.frames[0]
             frame.duration_ms = duration_ms
-            self._frame_0_initialized = True
+            self._reuse_initial_frame = False
             frame_idx = 0
         else:
             frame = self.sprite.add_frame(duration_ms=duration_ms)
 
         if layer_images:
             for layer_name, img in layer_images.items():
-                layer = self.add_layer(layer_name)
+                # A single-layer prop can reuse the empty constructor layer.
+                if (
+                    frame_idx == 0
+                    and layer_name not in self.layers
+                    and len(self.sprite.layers) == 1
+                    and self.sprite.layers[0].name == "Layer 1"
+                    and self.sprite.frames[0].cel(self.sprite.layers[0]) is None
+                ):
+                    default_layer = self.sprite.layers[0]
+                    self.layers.pop(default_layer.name, None)
+                    default_layer.name = layer_name
+                    self.layers[layer_name] = default_layer
+                else:
+                    self.add_layer(layer_name)
                 self.set_frame_image(frame_idx, layer_name, img)
 
         return frame_idx

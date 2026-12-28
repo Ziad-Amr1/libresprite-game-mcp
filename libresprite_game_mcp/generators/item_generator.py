@@ -19,8 +19,8 @@ def _validate_size(size: int) -> int:
 def generate_sword_icon(size: int = 16) -> Image.Image:
     """Generate a crisp diagonal RPG sword on a 16x16 logical grid."""
     _validate_size(size)
-    canvas = PixelCanvas(size, size)
-    scale = size // 16
+    # Draw on a 16x16 logical grid, then scale whole pixels with nearest-neighbour.
+    canvas = PixelCanvas(16, 16)
     blade = hex_to_rgba("#8595a1")
     blade_highlight = hex_to_rgba("#deeed6")
     hilt = hex_to_rgba("#d27d2c")
@@ -28,18 +28,18 @@ def generate_sword_icon(size: int = 16) -> Image.Image:
     outline = hex_to_rgba("#140c1c")
 
     for i in range(2, 6):
-        canvas.put_pixel(i * scale, (15 - i) * scale, hilt)
-    gx, gy = 5 * scale, 10 * scale
-    canvas.put_pixel(gx - scale, gy - scale, hilt)
+        canvas.put_pixel(i, 15 - i, hilt)
+    gx, gy = 5, 10
+    canvas.put_pixel(gx - 1, gy - 1, hilt)
     canvas.put_pixel(gx, gy, gem)
-    canvas.put_pixel(gx + scale, gy + scale, hilt)
+    canvas.put_pixel(gx + 1, gy + 1, hilt)
     for i in range(6, 14):
-        bx, by = i * scale, (15 - i) * scale
+        bx, by = i, 15 - i
         canvas.put_pixel(bx, by, blade)
-        canvas.put_pixel(bx, by - scale, blade_highlight)
-    canvas.put_pixel(14 * scale, scale, blade_highlight)
+        canvas.put_pixel(bx, by - 1, blade_highlight)
+    canvas.put_pixel(14, 1, blade_highlight)
     canvas.add_outline(outline)
-    return canvas.image
+    return canvas.image.resize((size, size), Image.Resampling.NEAREST) if size != 16 else canvas.image
 
 
 def generate_potion_icon(size: int = 16, potion_type: str = "health") -> Image.Image:

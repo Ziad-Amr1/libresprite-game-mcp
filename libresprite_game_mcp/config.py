@@ -53,17 +53,24 @@ def get_libresprite_scripts_dir() -> Path:
     return scripts_dir
 
 
+def _read_relay_token(path: Path) -> str:
+    try:
+        return path.read_text(encoding="ascii").strip()
+    except UnicodeDecodeError as exc:
+        raise RuntimeError(f"Relay token file is not valid ASCII: {path}") from exc
+
+
 def get_relay_token() -> str:
     """Load or atomically create a persistent, per-user bridge authentication token."""
     token_path = get_libresprite_scripts_dir() / ".libresprite-game-mcp-token"
     try:
-        token = token_path.read_text(encoding="ascii").strip()
+        token = _read_relay_token(token_path)
     except FileNotFoundError:
         token = secrets.token_urlsafe(32)
         try:
             descriptor = os.open(str(token_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         except FileExistsError:
-            token = token_path.read_text(encoding="ascii").strip()
+            token = _read_relay_token(token_path)
         else:
             with os.fdopen(descriptor, "w", encoding="ascii") as stream:
                 stream.write(token + "\n")
