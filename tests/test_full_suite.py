@@ -112,8 +112,8 @@ def test_sword_generation_scales_as_complete_pixels_without_gaps() -> None:
 
 
 def test_character_legs_keep_logical_pixel_scale_at_all_sizes() -> None:
-    style = CharacterStyle(pants="#ff0000")
-    pants_rgb = (255, 0, 0)
+    style = CharacterStyle(pants="#ff0000", pants_shadow="#00ff00")
+    pants_colors = {(255, 0, 0), (0, 255, 0)}
 
     def pants_bounds(size: int, action: str, frame_step: int):
         clothes = generate_character_frame(size, size, style=style, action=action, frame_step=frame_step)["Clothes"]
