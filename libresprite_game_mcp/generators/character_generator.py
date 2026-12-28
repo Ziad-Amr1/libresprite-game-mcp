@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Dict, Optional
 from PIL import Image
 
-from libresprite_game_mcp.core.palettes import GamePalette, RGBA, hex_to_rgba
+from libresprite_game_mcp.core.palettes import GamePalette, hex_to_rgba
 from libresprite_game_mcp.core.pixel_art_ops import PixelCanvas
 from libresprite_game_mcp.core.aseprite_file import AsepriteProject
 
@@ -52,7 +52,7 @@ def generate_character_frame(
     frame_step: int = 0,
     direction: str = "down",
 ) -> Dict[str, Image.Image]:
-    """Render one layered frame. The supported directions are down/up/left/right."""
+    """Render one layered frame. Directions: down, up, left and right."""
     if width < 16 or height < 16:
         raise ValueError("Character canvas dimensions must both be at least 16 pixels.")
     if direction not in {"down", "up", "left", "right"}:
@@ -61,9 +61,11 @@ def generate_character_frame(
         raise ValueError(f"Unsupported action: {action}")
     style = style or CharacterStyle()
 
-    # The original character design is authored on a 16x16 logical grid.
+    # Draw on a 16x16 logical grid, scaled uniformly and centered on either axis.
     scale = max(1, min(width, height) // 16)
-    mid_x = width // 2
+    origin_x = (width - 16 * scale) // 2
+    origin_y = (height - 16 * scale) // 2
+    mid_x = origin_x + 8 * scale
 
     canvas_shadow = PixelCanvas(width, height)
     canvas_body = PixelCanvas(width, height)
@@ -88,15 +90,15 @@ def generate_character_frame(
         bob_y = 1 if frame_step % 3 == 1 else 0
     elif action == "hurt":
         bob_y = 1
-        mid_x -= 1
+        mid_x -= scale
 
-    shadow_y = height - 2 * scale
+    shadow_y = origin_y + 14 * scale
     canvas_shadow.draw.ellipse(
         [mid_x - 4 * scale, shadow_y, mid_x + 3 * scale, shadow_y + scale],
         fill=(0, 0, 0, 110),
     )
 
-    head_y = (3 + bob_y) * scale
+    head_y = origin_y + (3 + bob_y) * scale
     torso_y = head_y + 4 * scale
     torso_h = 4 * scale
     legs_y = torso_y + torso_h
@@ -127,7 +129,6 @@ def generate_character_frame(
         mid_x - 3 * scale, head_y, 6 * scale, 5 * scale,
         fill=style.skin, outline=style.outline,
     )
-
     canvas_clothes.draw_rect(
         mid_x - 3 * scale, head_y - scale, 6 * scale, 2 * scale,
         fill=style.hair,
@@ -169,17 +170,14 @@ def build_animated_character_project(
     """
     Build Idle, Walk, Attack and Hurt sequences with layer separation and tags.
 
-    palette_name is now applied to generated pixels (it was previously accepted
-    but ignored). Pass None to preserve the exact custom colors.
+    palette_name is applied to generated pixels (it was previously accepted but
+    ignored). Pass None to preserve exact custom colors.
     """
     if width < 16 or height < 16 or width > 256 or height > 256:
         raise ValueError("Character width and height must be between 16 and 256 pixels.")
     if width % 16 != 0 or height % 16 != 0:
         raise ValueError("Character width and height must be multiples of 16.")
-    if palette_name:
-        palette = GamePalette.from_name(palette_name)
-    else:
-        palette = None
+    palette = GamePalette.from_name(palette_name) if palette_name else None
 
     project = AsepriteProject(width, height)
     style = style or CharacterStyle()
@@ -189,12 +187,7 @@ def build_animated_character_project(
     project.add_layer("Gear")
 
     frame_cursor = 0
-    sequences = (
-        ("idle", 2, 300),
-        ("walk", 4, 120),
-        ("attack", 3, 100),
-        ("hurt", 2, 150),
-    )
+    sequences = (("idle", 2, 300), ("walk", 4, 120), ("attack", 3, 100), ("hurt", 2, 150))
 
     for action, frame_count, duration_ms in sequences:
         tag_start = frame_cursor
