@@ -4,6 +4,7 @@ Pixel art drawing primitives, symmetry, dithering, outlines, and color transform
 
 from __future__ import annotations
 
+from collections import deque
 from typing import List, Tuple, Optional, Union
 from PIL import Image, ImageDraw
 
@@ -118,20 +119,19 @@ class PixelCanvas:
         if target_color == fill_color:
             return
 
-        queue = [(x, y)]
-        visited = set()
+        queue = deque([(x, y)])
+        visited = {(x, y)}
 
         while queue:
-            cx, cy = queue.pop(0)
-            if (cx, cy) in visited:
+            cx, cy = queue.popleft()
+            if self.get_pixel(cx, cy) != target_color:
                 continue
-            visited.add((cx, cy))
 
-            if self.get_pixel(cx, cy) == target_color:
-                self.put_pixel(cx, cy, fill_color)
-                for nx, ny in [(cx+1, cy), (cx-1, cy), (cx, cy+1), (cx, cy-1)]:
-                    if 0 <= nx < self.width and 0 <= ny < self.height and (nx, ny) not in visited:
-                        queue.append((nx, ny))
+            self.put_pixel(cx, cy, fill_color)
+            for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                if 0 <= nx < self.width and 0 <= ny < self.height and (nx, ny) not in visited:
+                    visited.add((nx, ny))
+                    queue.append((nx, ny))
 
     def add_outline(self, outline_color: RGBA = (0, 0, 0, 255), diagonal: bool = False) -> None:
         """Adds a pixel-art outline around non-transparent pixels."""
