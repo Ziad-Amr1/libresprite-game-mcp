@@ -267,11 +267,17 @@ class RelayServer:
 
 
 global_relay = RelayServer()
+_relay_start_lock = threading.Lock()
 
 
 def ensure_relay_running(port: int = DEFAULT_PORT) -> None:
+    """Start the relay and rotate it if the persisted bridge token changed."""
     global global_relay
-    if global_relay.server is None:
+    with _relay_start_lock:
         token = get_relay_token()
+        if global_relay.server is not None and global_relay.token == token:
+            return
+        if global_relay.server is not None:
+            global_relay.stop()
         global_relay = RelayServer(port=port, token=token)
         global_relay.start()
