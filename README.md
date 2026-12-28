@@ -1,60 +1,37 @@
 # LibreSprite Game Asset MCP Server 🎮🎨
 
-A high-performance **Model Context Protocol (MCP)** server specifically engineered for **game developers** and **pixel artists** to generate, animate, edit, and export 2D game assets using **LibreSprite**.
+A Python **Model Context Protocol (MCP)** server for generating, inspecting, editing and exporting 2D game assets with LibreSprite. It supports both a headless batch pipeline and an optional live GUI bridge.
 
----
+## Features
 
-## 🌟 Features
+- **Layered animated characters**: procedural characters with Idle, Walk, Attack and Hurt tags; native `.aseprite` projects; palette quantization.
+- **Autotile tilesets**: 4×3 terrain sheets with coordinate metadata and reproducible output using a configurable seed.
+- **Game items and animated props**: swords, potions, torches and coins.
+- **Exporters**: PNG sprite sheets and JSON metadata, Godot 4 `SpriteFrames` resources, and animated GIF previews.
+- **Built-in palettes**: PICO-8, Game Boy, DawnBringer 16/32, Endesga 32, Sweetie 16, Cyberpunk and Monochrome.
+- **Dual execution modes**: LibreSprite CLI for headless exports, plus an opt-in loopback HTTP bridge for safe, explicit GUI commands.
 
-* **Multi-Layered Animated Characters**:
-  * Procedural generation of 2D heroes, monsters, and NPCs.
-  * Standard game animation states with tags: `idle`, `walk`, `attack`, `hurt`.
-  * Modular layer structure: `Shadow`, `Body`, `Clothes`, `Gear`.
-  * Native `.aseprite` format output for full editing inside LibreSprite.
+## Installation
 
-* **Autotile 3x3 Tilesets**:
-  * 3x3 autotile sheets with corners, edges, center, and island tiles.
-  * Themes: `grass_dirt`, `stone_dungeon`, `wood_planks`.
-  * Exports texture atlas PNG and tile metadata JSON.
+Requires Python 3.10 or later. Install from the repository root:
 
-* **Game Items & Animated Props**:
-  * Weapons: Diagonal RPG swords, staves, daggers.
-  * Potions: Flasks with liquid highlights (`health`, `mana`, `stamina`, `elixir`).
-  * Animated Props: 4-frame dungeon wall torch (dancing flame) and 4-frame spinning gold coin.
-
-* **Game Engine Exporters**:
-  * **Godot 4.x**: Exports `.tres` (`SpriteFrames`) resource ready to drop into `AnimatedSprite2D`.
-  * **TexturePacker / Aseprite JSON**: Industry standard JSON Hash/Array sprite sheet format with frame durations, trims, and tags.
-  * **Animated GIF**: Scaled pixel-crisp previews for chat and documentation.
-
-* **Curated Retro Game Palettes**:
-  * PICO-8 (16 colors)
-  * Game Boy Classic / Pocket (4 shades)
-  * DawnBringer 16 (DB16) & DawnBringer 32 (DB32)
-  * Endesga 32 (EDG32)
-  * Sweetie 16
-  * Cyberpunk Neon & Monochrome
-
-* **Dual Connection Modes**:
-  1. **Headless Batch Pipeline**: Runs in the background with zero GUI friction using LibreSprite's CLI (`libresprite.exe -b`) and native Python generators.
-  2. **Live Interactive GUI Bridge**: Connects directly to an open LibreSprite window via `libresprite_mcp_bridge.js` to draw live, inspect canvases, and execute commands in real-time.
-
----
-
-## 🚀 Quickstart & Setup
-
-### 1. Installation
-
-From the project root:
 ```bash
-pip install -e .
+python -m pip install -e .
 ```
 
-### 2. Configure Your MCP Client
+For development and tests:
 
-Add the following block to your MCP client configuration (e.g., `claude_desktop_config.json`, Cursor `mcp.json`, or Antigravity):
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
 
-#### Windows
+Set `LIBRESPRITE_EXE` when LibreSprite is not available on PATH or installed in a standard location.
+
+## MCP client configuration
+
+Example for Windows:
+
 ```json
 {
   "mcpServers": {
@@ -66,47 +43,60 @@ Add the following block to your MCP client configuration (e.g., `claude_desktop_
 }
 ```
 
-*(Optional: If LibreSprite is installed in a non-standard location, set the `LIBRESPRITE_EXE` environment variable to its full path).*
+Alternatively, use the installed `libresprite-game-mcp` console command.
 
-### 3. Optional: Live LibreSprite GUI Mode
-The bridge script `libresprite_mcp_bridge.js` is automatically installed into your LibreSprite scripts folder:
-* Windows: `%APPDATA%\LibreSprite\scripts\libresprite_mcp_bridge.js`
-* Linux: `~/.config/libresprite/scripts/libresprite_mcp_bridge.js`
+## Available tools
 
-To use live mode:
-1. Open LibreSprite.
-2. Go to **File** $\rightarrow$ **Scripts** $\rightarrow$ **libresprite_mcp_bridge.js**.
-3. Click **Connect**. The AI can now draw live on your canvas and retrieve live previews!
-
----
-
-## 🛠️ Tool Reference
-
-| Tool | Description |
+| Tool | Purpose |
 |---|---|
-| `get_libresprite_status` | Returns LibreSprite installation, CLI batch status, and live GUI connection state. |
-| `install_bridge_script` | Re-installs or updates the bridge script in LibreSprite's scripts folder. |
-| `list_game_palettes` | Lists all retro game palettes (PICO-8, DB16, DB32, Game Boy, EDG32, etc.). |
-| `create_character_sprite` | Generates multi-layered animated character with idle/walk/attack/hurt tags, `.aseprite`, sheet PNG/JSON, and Godot `.tres`. |
-| `create_autotile_tileset` | Generates 3x3 autotile sheet and tile coordinate metadata JSON. |
-| `create_game_item` | Generates swords, potion flasks, animated torches, or spinning coins. |
-| `export_asset_sprite_sheet` | Packs any `.ase` or `.aseprite` file into a padded texture atlas with metadata. |
-| `live_get_canvas_preview` | Grabs live canvas snapshot from running LibreSprite as Base64 PNG. |
-| `live_create_canvas` | Creates a new canvas inside open LibreSprite GUI. |
-| `live_execute_js` | Runs custom JavaScript code inside open LibreSprite session. |
+| `get_libresprite_status` | Check the CLI installation and live bridge connection. |
+| `install_bridge_script` | Install/update the LibreSprite GUI bridge script. |
+| `list_game_palettes` | List built-in palettes. |
+| `create_character_sprite` | Generate a layered character and optional PNG/JSON, GIF and Godot exports. |
+| `create_autotile_tileset` | Generate a deterministic terrain sheet and tile metadata. |
+| `create_game_item` | Generate a sword, potion, animated torch or coin. |
+| `export_asset_sprite_sheet` | Export an existing `.ase` or `.aseprite` file to an atlas. |
+| `live_get_sprite_info` | Inspect the active GUI document. |
+| `live_get_canvas_preview` | Capture the active canvas as PNG data. |
+| `live_create_canvas` | Create a new canvas in the GUI. |
+| `live_save_active_sprite` | Save the active document to its existing path. |
 
----
+The deprecated `live_execute_js` tool remains visible for compatibility but is intentionally disabled. Use the explicit `live_*` tools instead. Arbitrary JavaScript execution is not supported by the bridge.
 
-## 📂 Example Output Structure
+## Live GUI bridge
 
-```
+1. Start the MCP server.
+2. Run `install_bridge_script` once.
+3. Open LibreSprite.
+4. Select **File → Scripts → libresprite_mcp_bridge.js**.
+5. Click **Connect** in the bridge dialog.
+
+The relay binds only to `127.0.0.1`. Commands and results are correlated by unique IDs, so concurrent calls and late responses cannot overwrite each other. The bridge accepts an explicit command allowlist; it does not evaluate code sent by an MCP client.
+
+## Generation notes
+
+- Character canvas dimensions must be multiples of 16 and between 16 and 256 pixels.
+- The requested character palette is applied to the generated pixels. Pass `palette_name=null` to preserve supplied custom colors.
+- Tileset generation accepts a seed from 0 to 4,294,967,295. Reusing the same seed and inputs reproduces the same tile sheet.
+- Godot export creates explicit `AtlasTexture` subresources. The generated sheet uses a horizontal layout with one-pixel padding, and the `.tres` file references it as `res://<sheet-name>`. Keep the PNG and `.tres` in the same Godot project directory (or adjust the resource path after export).
+
+## Output structure
+
+A typical character generation produces:
+
+```text
 game_assets/
-├── hero.aseprite              # Native LibreSprite editable project
-├── hero_sheet.png             # Packed texture atlas
-├── hero_sheet.json            # Frame coordinates, tags, and durations
-├── hero_preview.gif           # Crisp 4x animated GIF preview
-├── hero_spriteframes.tres     # Godot 4 AnimatedSprite2D resource
-├── world_tiles.png            # 3x3 autotile sheet
-├── world_tiles.json           # Tile boundary and collision data
-└── dungeon_torch.gif          # 4-frame animated prop
+├── hero.aseprite
+├── hero_sheet.png
+├── hero_sheet.json
+├── hero_preview.gif
+└── hero_spriteframes.tres
 ```
+
+## Development quality gates
+
+Regression tests run without a GUI or installed LibreSprite binary. They cover palette application, deterministic tilesets, Godot atlas references, command correlation/timeouts, path validation and bridge command restrictions. GitHub Actions tests Python 3.10, 3.11 and 3.12.
+
+## License
+
+See [LICENSE](LICENSE) if present in the repository.
