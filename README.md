@@ -15,6 +15,7 @@ A Python **Model Context Protocol (MCP)** server for generating, inspecting, edi
 
 - Python **3.12 or later**.
 - LibreSprite is optional for Python-native generation and exports, but required for CLI-specific packing options and the live GUI bridge.
+- The package currently uses the MCP Python SDK 1.x FastMCP API and pins the SDK below 2.0 until a dedicated migration is implemented.
 
 The `aseprite` Python dependency currently requires Python 3.12+, so the package declares that minimum explicitly.
 
