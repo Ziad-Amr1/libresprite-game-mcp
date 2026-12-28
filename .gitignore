@@ -21,4 +21,5 @@ env/
 Thumbs.db
 
 # Temporary test outputs (keep examples in assets/ or test_output committed if desired)
-test_output/*.tmp
+game_assets/
+test_output/
