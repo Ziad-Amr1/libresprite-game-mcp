@@ -11,9 +11,16 @@ A Python **Model Context Protocol (MCP)** server for generating, inspecting, edi
 - **Built-in palettes**: PICO-8, Game Boy, DawnBringer 16/32, Endesga 32, Sweetie 16, Cyberpunk and Monochrome.
 - **Dual execution modes**: LibreSprite CLI for headless exports, plus an opt-in loopback HTTP bridge for safe, explicit GUI commands.
 
+## Requirements
+
+- Python **3.12 or later**.
+- LibreSprite is optional for Python-native generation and exports, but required for CLI-specific packing options and the live GUI bridge.
+
+The `aseprite` Python dependency currently requires Python 3.12+, so the package declares that minimum explicitly.
+
 ## Installation
 
-Requires Python 3.10 or later. Install from the repository root:
+Install from the repository root:
 
 ```bash
 python -m pip install -e .
@@ -95,7 +102,7 @@ game_assets/
 
 ## Development quality gates
 
-Regression tests run without a GUI or installed LibreSprite binary. They cover palette application, deterministic tilesets, Godot atlas references, command correlation/timeouts, path validation and bridge command restrictions. GitHub Actions tests Python 3.10, 3.11 and 3.12.
+Regression tests run without a GUI or installed LibreSprite binary. They cover palette application, deterministic tilesets, Godot atlas references, command correlation/timeouts, path validation and bridge command restrictions. GitHub Actions tests Python 3.12.
 
 ## License
 
