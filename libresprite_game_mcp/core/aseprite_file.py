@@ -6,13 +6,11 @@ with zero dependency on GUI or background processes.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 from PIL import Image
 
 import aseprite
-from libresprite_game_mcp.core.palettes import GamePalette, RGBA
 
 
 class AsepriteProject:
@@ -37,6 +35,7 @@ class AsepriteProject:
         proj = cls(sprite.size[0], sprite.size[1])
         proj.sprite = sprite
         proj.layers = {layer.name: layer for layer in sprite.layers}
+        proj.tags = {tag.name: (tag.from_frame, tag.to_frame) for tag in sprite.tags}
         return proj
 
     def set_layer_name(self, old_name: str, new_name: str) -> None:
@@ -82,8 +81,8 @@ class AsepriteProject:
 
     def set_frame_image(self, frame_idx: int, layer_name: str, img: Image.Image) -> None:
         """Sets the pixel content of a specific frame and layer from a Pillow Image."""
-        if frame_idx >= len(self.sprite.frames):
-            raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)})")
+        if isinstance(frame_idx, bool) or not isinstance(frame_idx, int) or not 0 <= frame_idx < len(self.sprite.frames):
+            raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)}).")
 
         layer = self.add_layer(layer_name)
         frame = self.sprite.frames[frame_idx]
@@ -94,25 +93,38 @@ class AsepriteProject:
             rgba_img = rgba_img.resize((self.width, self.height), Image.Resampling.NEAREST)
 
         pixels = self.sprite.blank_pixels()
-        width, height = self.width, self.height
-
-        # Load pixels into aseprite buffer
-        img_data = rgba_img.load()
-        for y in range(height):
-            for x in range(width):
-                r, g, b, a = img_data[x, y]
-                if a > 0:
-                    pixels[x, y] = (r, g, b, a)
-
+        # The aseprite-py RGBA Pixels buffer is contiguous row-major bytes.
+        # Pillow performs the normalization in native code, avoiding one
+        # Python-level assignment per pixel on every frame and layer.
+        opaque_mask = rgba_img.getchannel("A").point(lambda alpha: 255 if alpha else 0)
+        normalized = Image.composite(
+            rgba_img,
+            Image.new("RGBA", rgba_img.size, (0, 0, 0, 0)),
+            opaque_mask,
+        )
+        pixels.data = bytearray(normalized.tobytes())
         frame[layer] = pixels
 
     def add_tag(self, name: str, from_frame: int, to_frame: int) -> None:
         """Adds an animation tag (e.g. 'idle', 'walk', 'attack')."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Animation tag name must be a non-empty string.")
+        if name in self.tags:
+            raise ValueError(f"Animation tag '{name}' already exists.")
+        frame_count = len(self.sprite.frames)
+        if (
+            isinstance(from_frame, bool) or not isinstance(from_frame, int)
+            or isinstance(to_frame, bool) or not isinstance(to_frame, int)
+            or from_frame < 0 or to_frame < from_frame or to_frame >= frame_count
+        ):
+            raise ValueError(f"Tag frame range must be within 0..{frame_count - 1} and start <= end.")
         self.sprite.add_tag(name, from_frame, to_frame)
         self.tags[name] = (from_frame, to_frame)
 
     def get_frame_image(self, frame_idx: int = 0) -> Image.Image:
         """Renders and returns a composited Pillow Image for the given frame."""
+        if isinstance(frame_idx, bool) or not isinstance(frame_idx, int) or not 0 <= frame_idx < len(self.sprite.frames):
+            raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)}).")
         return self.sprite.image(frame_idx)
 
     def get_all_frame_images(self) -> List[Image.Image]:

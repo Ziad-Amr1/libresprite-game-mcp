@@ -112,8 +112,19 @@ class GamePalette:
     """Represents a pixel art color palette with color matching & ramping."""
 
     def __init__(self, name: str, colors: List[RGBA]):
+        if not colors:
+            raise ValueError("A palette must contain at least one color.")
+        for color in colors:
+            if (
+                not isinstance(color, (tuple, list)) or len(color) != 4
+                or any(
+                    isinstance(channel, bool) or not isinstance(channel, int) or not 0 <= channel <= 255
+                    for channel in color
+                )
+            ):
+                raise ValueError("Palette colors must be RGBA integer tuples with channels from 0 to 255.")
         self.name = name
-        self.colors = colors
+        self.colors = [tuple(color) for color in colors]
 
     @classmethod
     def from_hex_list(cls, name: str, hex_list: List[str]) -> "GamePalette":
@@ -140,7 +151,6 @@ class GamePalette:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
 
-        data_started = False
         for line in lines:
             line = line.strip()
             if not line or line.startswith("#"):
@@ -157,8 +167,12 @@ class GamePalette:
             parts = line.split()
             if len(parts) >= 3 and parts[0].isdigit() and parts[1].isdigit() and parts[2].isdigit():
                 r, g, b = int(parts[0]), int(parts[1]), int(parts[2])
+                if any(channel > 255 for channel in (r, g, b)):
+                    raise ValueError(f"Invalid GPL color channel in {file_path}: {line}")
                 colors.append((r, g, b, 255))
 
+        if not colors:
+            raise ValueError(f"GPL palette contains no valid colors: {file_path}")
         return cls(name, colors)
 
     def to_hex_list(self) -> List[str]:
