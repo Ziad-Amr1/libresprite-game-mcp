@@ -4,6 +4,7 @@
 // code supplied by an MCP client.
 
 const MCP_ENDPOINT = "http://127.0.0.1:64823";
+const MCP_RELAY_TOKEN = "__MCP_RELAY_TOKEN__";
 
 var mcpBridge = {
     connected: false,
@@ -52,7 +53,7 @@ var mcpBridge = {
         if (!this.connected) return;
         var info = this.getSpriteInfo();
         storage.fetch(
-            MCP_ENDPOINT + "/poll",
+            MCP_ENDPOINT + "/poll?token=" + encodeURIComponent(MCP_RELAY_TOKEN),
             this.pollKey,
             "",
             "POST",
@@ -65,7 +66,7 @@ var mcpBridge = {
     sendResult: function(commandId, resultData) {
         resultData.id = commandId;
         storage.fetch(
-            MCP_ENDPOINT + "/result",
+            MCP_ENDPOINT + "/result?token=" + encodeURIComponent(MCP_RELAY_TOKEN),
             this.resultKey,
             "",
             "POST",
