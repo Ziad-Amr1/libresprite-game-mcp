@@ -62,7 +62,7 @@ def test_preview_generated_asset_returns_mcp_image_and_blocks_traversal(
     assert isinstance(result, MCPImage)
     image_content = result.to_image_content()
     assert image_content.mimeType == "image/png"
-    assert bytes(image_content.data).startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+    assert bytes(image_content.data).startswith(bytes([137, 80, 78, 71, 13, 10, 26, 10]))
     with pytest.raises(ValueError, match="simple PNG filename"):
         server_module.preview_generated_asset("../secret.png")
     with pytest.raises(ValueError, match="Only PNG"):
@@ -70,7 +70,7 @@ def test_preview_generated_asset_returns_mcp_image_and_blocks_traversal(
 
 def test_live_canvas_preview_returns_actual_mcp_image(monkeypatch: pytest.MonkeyPatch) -> None:
     from mcp.server.fastmcp.utilities.types import Image as MCPImage
-    raw_png = b"\\x89PNG\\r\\n\\x1a\\n" + b"test-png-payload"
+    raw_png = bytes([137, 80, 78, 71, 13, 10, 26, 10]) + b"test-png-payload"
     monkeypatch.setattr(
         server_module, "live_get_canvas_preview",
         lambda: {"status": "success", "png_base64": base64.b64encode(raw_png).decode("ascii")},
