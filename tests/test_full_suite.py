@@ -123,7 +123,7 @@ def test_character_legs_keep_logical_pixel_scale_at_all_sizes() -> None:
         for y in range(size):
             for x in range(size):
                 pixel = source[x, y]
-                if pixel[3] and pixel[:3] == pants_rgb:
+                if pixel[3] and pixel[:3] in pants_colors:
                     target[x, y] = 255
         return mask.getbbox()
 
