@@ -214,12 +214,12 @@ def test_flood_fill_fills_connected_region_without_touching_other_colors() -> No
 
 def test_gpl_palette_rejects_empty_and_out_of_range_channels(tmp_path: Path) -> None:
     empty = tmp_path / "empty.gpl"
-    empty.write_text("GIMP Palette\\nName: empty\\nColumns: 8\\n", encoding="utf-8")
+    empty.write_text("GIMP Palette\nName: empty\nColumns: 8\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no valid colors"):
         GamePalette.from_gpl_file(empty)
 
     invalid = tmp_path / "invalid.gpl"
-    invalid.write_text("GIMP Palette\\nName: invalid\\nColumns: 8\\n256 0 0 Red\\n", encoding="utf-8")
+    invalid.write_text("GIMP Palette\nName: invalid\nColumns: 8\n256 0 0 Red\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid GPL color channel"):
         GamePalette.from_gpl_file(invalid)
 
@@ -231,4 +231,4 @@ def test_palette_rejects_empty_color_collection() -> None:
 
 def test_bridge_declares_required_network_permission() -> None:
     bridge_path = Path(__file__).parents[1] / "libresprite_game_mcp" / "bridge" / "libresprite_mcp_bridge.js"
-    assert bridge_path.read_text(encoding="utf-8").startswith("///permission net.fetch\\n")
+    assert bridge_path.read_text(encoding="utf-8").startswith("///permission net.fetch\n")
