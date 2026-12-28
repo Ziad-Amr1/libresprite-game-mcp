@@ -60,12 +60,14 @@ Alternatively, use the installed `libresprite-game-mcp` console command.
 | `get_libresprite_status` | Check the CLI installation and live bridge connection. |
 | `install_bridge_script` | Install/update the LibreSprite GUI bridge script. |
 | `list_game_palettes` | List built-in palettes. |
-| `create_character_sprite` | Generate a layered character and optional PNG/JSON, GIF and Godot exports. |
+| `create_character_sprite` | Generate a layered character facing down, up, left or right, with optional PNG/JSON, GIF and Godot exports. |
 | `create_autotile_tileset` | Generate a deterministic terrain sheet and tile metadata. |
 | `create_game_item` | Generate a sword, potion, animated torch or coin. |
 | `export_asset_sprite_sheet` | Export an existing `.ase` or `.aseprite` file to an atlas. |
 | `live_get_sprite_info` | Inspect the active GUI document. |
-| `live_get_canvas_preview` | Capture the active canvas as PNG data. |
+| `live_get_canvas_preview` | Capture the active canvas as PNG data and metadata. |
+| `live_get_canvas_preview_image` | Return the active canvas as an inline MCP image. |
+| `preview_generated_asset` | Return a PNG from the default assets folder as an inline MCP image. |
 | `live_create_canvas` | Create a new canvas in the GUI. |
 | `live_save_active_sprite` | Save the active document to its existing path. |
 
@@ -104,7 +106,7 @@ game_assets/
 
 ## Development quality gates
 
-Regression tests run without a GUI or installed LibreSprite binary. They cover palette application, deterministic tilesets, Godot atlas references, command correlation/timeouts, path validation and bridge command restrictions. GitHub Actions tests Python 3.12.
+Regression tests run without a GUI or installed LibreSprite binary. They cover palette application, directional character generation, deterministic tilesets, MCP image previews, Godot atlas references, command correlation/timeouts, path validation and bridge command restrictions. GitHub Actions runs Ruff, a Node.js bridge-polling compatibility harness for LibreSprite 1.2/1.3 APIs, and Python 3.12 tests. A separate CI job downloads the official LibreSprite v1.3 AppImage, verifies its SHA-256 digest and runs a real CLI sprite-sheet export integration test.
 
 ## Version and license
 
