@@ -5,6 +5,7 @@ Provides procedural 2D game-art generation, export and a safe localhost GUI brid
 """
 from __future__ import annotations
 
+import base64
 import logging
 import re
 import os
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Dict, Optional
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.utilities.types import Image as MCPImage
 
 from libresprite_game_mcp.config import (
     get_libresprite_scripts_dir,
@@ -70,7 +72,7 @@ def get_libresprite_status() -> Dict:
     relay_error = None
     try:
         ensure_relay_running()
-    except RuntimeError as exc:
+    except (RuntimeError, OSError) as exc:
         relay_error = str(exc)
         logger.exception("Could not start the LibreSprite HTTP relay")
 
@@ -155,11 +157,14 @@ def create_character_sprite(
     export_gif: bool = True,
     export_godot: bool = False,
     output_dir: Optional[str] = None,
+    direction: str = "down",
 ) -> Dict:
     """Generate a layered character project and optional game-ready exports."""
     name = _validate_asset_name(name)
     _validate_int(width, "width", 16, 256)
     _validate_int(height, "height", 16, 256)
+    if direction not in {"down", "up", "left", "right"}:
+        raise ValueError("direction must be down, up, left or right.")
     if width % 16 or height % 16:
         raise ValueError("width and height must be multiples of 16.")
     for label, color in (
@@ -176,7 +181,7 @@ def create_character_sprite(
         shirt=shirt_color,
         pants=pants_color,
     )
-    project = build_animated_character_project(width, height, style, palette_name)
+    project = build_animated_character_project(width, height, style, palette_name, direction=direction)
     ase_file = out_dir / f"{name}.aseprite"
     project.save(ase_file)
 
@@ -187,6 +192,7 @@ def create_character_sprite(
         "tags": ["idle", "walk", "attack", "hurt"],
         "layers": [layer.name for layer in project.sprite.layers],
         "palette": palette_name,
+        "direction": direction,
     }
 
     # Godot needs known atlas coordinates. Generate the deterministic native
@@ -329,7 +335,7 @@ def export_asset_sprite_sheet(
     input_aseprite_file: str,
     output_png: Optional[str] = None,
     output_json: Optional[str] = None,
-    sheet_type: str = "packed",
+    sheet_type: str = "horizontal",
     border_padding: int = 1,
     shape_padding: int = 1,
     scale: int = 1,
@@ -391,6 +397,39 @@ def live_get_canvas_preview() -> Dict:
 
 
 @mcp.tool()
+def preview_generated_asset(asset_name: str) -> MCPImage:
+    """Return a generated PNG from the default assets folder as an MCP image."""
+    if not isinstance(asset_name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", asset_name):
+        raise ValueError("asset_name must be a simple PNG filename.")
+    if Path(asset_name).suffix.lower() != ".png":
+        raise ValueError("Only PNG assets can be previewed.")
+    assets_root = get_default_assets_dir().resolve()
+    asset_path = (assets_root / asset_name).resolve()
+    if not asset_path.is_relative_to(assets_root):
+        raise ValueError("Asset path must stay inside the default assets directory.")
+    if not asset_path.is_file():
+        raise FileNotFoundError(f"Generated PNG not found: {asset_path}")
+    return MCPImage(path=asset_path)
+
+
+@mcp.tool()
+def live_get_canvas_preview_image() -> MCPImage:
+    """Return the active LibreSprite canvas preview as an MCP image block."""
+    result = live_get_canvas_preview()
+    encoded = result.get("png_base64") if isinstance(result, dict) else None
+    if result.get("status") != "success" or not isinstance(encoded, str) or not encoded:
+        detail = result.get("error", "LibreSprite returned no PNG preview.") if isinstance(result, dict) else "Invalid relay response."
+        raise RuntimeError(detail)
+    try:
+        image_bytes = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("LibreSprite returned invalid base64 PNG data.") from exc
+    if not image_bytes or len(image_bytes) > 32 * 1024 * 1024:
+        raise RuntimeError("LibreSprite PNG preview is empty or exceeds the 32 MiB limit.")
+    return MCPImage(data=image_bytes, format="png")
+
+
+@mcp.tool()
 def live_get_sprite_info() -> Dict:
     """Inspect dimensions, color mode, layer count and filename of the active sprite."""
     ensure_relay_running()
@@ -438,7 +477,7 @@ def live_execute_js(code: str) -> Dict:
 def main() -> None:
     try:
         ensure_relay_running()
-    except RuntimeError as exc:
+    except (RuntimeError, OSError) as exc:
         logger.warning("Live GUI relay unavailable; starting batch MCP tools anyway: %s", exc)
     mcp.run()
 
