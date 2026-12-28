@@ -44,8 +44,7 @@ class RelayState:
         with self.lock:
             self.connected = True
             self.last_ping = time.monotonic()
-            if isinstance(client_info, dict):
-                self.client_info = client_info
+            self.client_info = dict(client_info) if isinstance(client_info, dict) else {}
 
     def queue_command(self, cmd_data: Dict[str, Any], timeout: float = 10.0) -> Dict[str, Any]:
         """Queue a command and wait only for the response carrying its ID."""
@@ -66,7 +65,6 @@ class RelayState:
         command["id"] = command_id
 
         with self.lock:
-            # Recheck connection after acquiring the lock.
             if not (self.connected and time.monotonic() - self.last_ping < 4.0):
                 return {"status": "error", "error": "LibreSprite connection was lost."}
             self._commands[command_id] = pending
@@ -132,12 +130,26 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
     """Small loopback-only JSON API used by the LibreSprite script."""
 
     def log_message(self, format: str, *args: Any) -> None:
-        # Routine polling is intentionally quiet; failures are returned to callers.
         return
 
     def _is_loopback_client(self) -> bool:
         try:
             return ipaddress.ip_address(self.client_address[0]).is_loopback
+        except ValueError:
+            return False
+
+    @staticmethod
+    def _is_allowed_origin(origin: Optional[str]) -> bool:
+        if origin in (None, "", "null"):
+            return True
+        try:
+            parsed = urlsplit(origin)
+            return (
+                parsed.scheme == "http"
+                and parsed.hostname in {"127.0.0.1", "localhost"}
+                and parsed.username is None
+                and parsed.password is None
+            )
         except ValueError:
             return False
 
@@ -149,12 +161,9 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Connection", "close")
         origin = self.headers.get("Origin")
-        # LibreSprite's script runtime may omit Origin or use null. Never grant
-        # a remote website wildcard access to this local-control endpoint.
-        if origin in (None, "", "null"):
-            if origin == "null":
-                self.send_header("Access-Control-Allow-Origin", "null")
-        elif origin.startswith(("http://127.0.0.1", "http://localhost")):
+        if origin == "null":
+            self.send_header("Access-Control-Allow-Origin", "null")
+        elif origin and self._is_allowed_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.end_headers()
@@ -191,7 +200,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin == "null":
             self.send_header("Access-Control-Allow-Origin", "null")
-        elif origin and origin.startswith(("http://127.0.0.1", "http://localhost")):
+        elif origin and self._is_allowed_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Connection", "close")
@@ -210,7 +219,6 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         if not self._is_loopback_client():
             self._send_json({"status": "error", "error": "Loopback clients only."}, 403)
             return
-
         path = urlsplit(self.path).path
         body = self._read_json()
         if body is None:
