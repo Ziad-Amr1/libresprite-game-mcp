@@ -1,6 +1,6 @@
-// LibreSprite Game MCP Bridge Script
-// Connects LibreSprite GUI with AI assistants for real-time game asset creation.
-// Copyright (C) 2026 Antigravity / DeepMind
+// LibreSprite Game MCP Bridge
+// Localhost-only bridge with an explicit command allowlist. Never evaluates
+// code supplied by an MCP client.
 
 const MCP_ENDPOINT = "http://127.0.0.1:64823";
 
@@ -12,7 +12,6 @@ var mcpBridge = {
 
     init: function() {
         var self = this;
-        // Show status dialog
         this.dialog = app.createDialog("mcpBridgeDialog");
         this.dialog.title = "LibreSprite Game MCP";
         this.dialog.addLabel("Status: Ready to connect");
@@ -27,6 +26,7 @@ var mcpBridge = {
     },
 
     start: function() {
+        if (this.connected) return;
         this.connected = true;
         this.poll();
     },
@@ -37,101 +37,113 @@ var mcpBridge = {
 
     getSpriteInfo: function() {
         if (!app.activeSprite) return null;
-        var s = app.activeSprite;
+        var sprite = app.activeSprite;
         return {
-            width: s.width,
-            height: s.height,
-            colorMode: s.colorMode,
-            layerCount: s.layerCount,
-            filename: s.filename
+            width: sprite.width,
+            height: sprite.height,
+            colorMode: sprite.colorMode,
+            layerCount: sprite.layerCount,
+            filename: sprite.filename
         };
     },
 
     poll: function() {
         if (!this.connected) return;
-        var self = this;
         var info = this.getSpriteInfo();
-        var body = JSON.stringify({ client_info: info });
-
-        // Storage fetch to poll endpoint
         storage.fetch(
             MCP_ENDPOINT + "/poll",
-            self.pollKey,
+            this.pollKey,
             "",
             "POST",
-            body,
+            JSON.stringify({ client_info: info }),
             "Content-Type",
             "application/json"
         );
     },
 
-    sendResult: function(resultData) {
-        var self = this;
-        var body = JSON.stringify(resultData);
+    sendResult: function(commandId, resultData) {
+        resultData.id = commandId;
         storage.fetch(
             MCP_ENDPOINT + "/result",
-            self.resultKey,
+            this.resultKey,
             "",
             "POST",
-            body,
+            JSON.stringify(resultData),
             "Content-Type",
             "application/json"
         );
     },
 
-    executeCommand: function(cmd) {
+    executeCommand: function(command) {
         var self = this;
-        if (!cmd) return;
+        if (!command || typeof command.id !== "string") return;
 
-        var cmdType = cmd.type;
-        var params = cmd.params || {};
+        var params = command.params || {};
+        var result = { status: "error", error: "Unsupported command." };
 
         try {
-            if (cmdType === "eval") {
-                // Execute arbitrary JS inside transaction
-                var res = null;
-                app.transaction(function() {
-                    res = eval(params.code);
-                });
-                self.sendResult({ status: "success", result: res });
-            } else if (cmdType === "get_preview") {
-                if (app.activeImage) {
-                    var pngBase64 = app.activeImage.getPNGData();
-                    self.sendResult({ status: "success", png_base64: pngBase64 });
-                } else {
-                    self.sendResult({ status: "error", error: "No active image in canvas" });
-                }
-            } else if (cmdType === "create_sprite") {
-                var w = params.width || 16;
-                var h = params.height || 16;
-                app.command.NewFile({
-                    width: w,
-                    height: h,
-                    colorMode: params.colorMode || "rgba",
-                    background: "transparent"
-                });
-                self.sendResult({ status: "success", message: "Created new sprite " + w + "x" + h });
-            } else if (cmdType === "save") {
-                if (app.activeSprite) {
-                    if (params.path) {
-                        app.activeSprite.saveAs(params.path);
+            switch (command.type) {
+                case "get_sprite_info":
+                    result = { status: "success", sprite: this.getSpriteInfo() };
+                    break;
+
+                case "get_preview":
+                    if (app.activeImage) {
+                        result = {
+                            status: "success",
+                            png_base64: app.activeImage.getPNGData(),
+                            sprite: this.getSpriteInfo()
+                        };
                     } else {
-                        app.activeSprite.save();
+                        result = { status: "error", error: "No active image in canvas." };
                     }
-                    self.sendResult({ status: "success", message: "Sprite saved" });
-                } else {
-                    self.sendResult({ status: "error", error: "No active sprite to save" });
-                }
-            } else {
-                self.sendResult({ status: "error", error: "Unknown command type: " + cmdType });
+                    break;
+
+                case "create_sprite":
+                    var width = Number(params.width);
+                    var height = Number(params.height);
+                    var colorMode = params.colorMode || "rgba";
+                    if (!isFinite(width) || !isFinite(height) ||
+                        Math.floor(width) !== width || Math.floor(height) !== height ||
+                        width < 1 || width > 2048 || height < 1 || height > 2048) {
+                        result = { status: "error", error: "Canvas dimensions must be integers from 1 to 2048." };
+                        break;
+                    }
+                    if (["rgba", "grayscale", "indexed"].indexOf(colorMode) < 0) {
+                        result = { status: "error", error: "Unsupported color mode." };
+                        break;
+                    }
+                    app.command.NewFile({
+                        width: width,
+                        height: height,
+                        colorMode: colorMode,
+                        background: "transparent"
+                    });
+                    result = { status: "success", message: "Created new sprite " + width + "x" + height };
+                    break;
+
+                case "save":
+                    if (app.activeSprite) {
+                        // Save the active document only; the bridge cannot write an
+                        // arbitrary path supplied by an untrusted client.
+                        app.activeSprite.save();
+                        result = { status: "success", message: "Saved active sprite." };
+                    } else {
+                        result = { status: "error", error: "No active sprite to save." };
+                    }
+                    break;
+
+                default:
+                    result = { status: "error", error: "Unsupported command type: " + command.type };
             }
-        } catch (ex) {
-            self.sendResult({ status: "error", error: ex.toString() });
+        } catch (error) {
+            result = { status: "error", error: String(error) };
         }
+
+        self.sendResult(command.id, result);
     }
 };
 
-// Event handlers
 function onEvent(event) {
     if (event === "init") {
         mcpBridge.init();
@@ -142,9 +154,9 @@ function onEvent(event) {
             if (data && data.command) {
                 mcpBridge.executeCommand(data.command);
             }
-        } catch(e) {}
-
-        // Schedule next poll tick (approx 5-10 frames)
+        } catch (error) {
+            // Ignore malformed poll responses; the next heartbeat will retry.
+        }
         if (mcpBridge.connected) {
             app.yield("mcp_next_tick", 6);
         }
