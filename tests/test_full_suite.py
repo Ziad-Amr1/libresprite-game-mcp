@@ -373,8 +373,8 @@ def test_bridge_sends_relay_token_in_authorization_header_and_keeps_polling() ->
     assert '"/result?token="' not in bridge_source
     assert '"Authorization"' in bridge_source
     assert '"Bearer " + MCP_RELAY_TOKEN' in bridge_source
-    assert "setTimeout(function()" in bridge_source
-    assert 'app.yield("mcp_next_tick"' not in bridge_source
+    assert 'typeof setTimeout === "function"' in bridge_source
+    assert 'app.yield("mcp_next_tick", 6)' in bridge_source
 
 
 

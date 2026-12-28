@@ -74,6 +74,19 @@ var mcpBridge = {
         );
     },
 
+    scheduleNextPoll: function(delay) {
+        var self = this;
+        if (typeof setTimeout === "function") {
+            this.pollTimer = setTimeout(function() {
+                self.pollTimer = null;
+                self.poll();
+            }, delay);
+        } else {
+            // Compatibility with older LibreSprite versions where yield arguments work.
+            app.yield("mcp_next_tick", 6);
+        }
+    },
+
     sendResult: function(commandId, resultData) {
         resultData.id = commandId;
         storage.fetch(
@@ -176,10 +189,9 @@ function onEvent(event) {
         }
         if (mcpBridge.connected) {
             var delay = status >= 200 && status < 300 ? 250 : 1000;
-            mcpBridge.pollTimer = setTimeout(function() {
-                mcpBridge.pollTimer = null;
-                mcpBridge.poll();
-            }, delay);
+            mcpBridge.scheduleNextPoll(delay);
         }
+    } else if (event === "mcp_next_tick") {
+        if (mcpBridge.connected) mcpBridge.poll();
     }
 }
