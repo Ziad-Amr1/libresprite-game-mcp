@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from libresprite_game_mcp.bridge.http_relay import RelayRequestHandler, RelayServer, RelayState
 import libresprite_game_mcp.bridge.http_relay as relay_module
@@ -339,3 +340,18 @@ def test_status_reports_relay_startup_failure(monkeypatch: pytest.MonkeyPatch) -
     status = server_module.get_libresprite_status()
     assert status["live_gui_connected"] is False
     assert "port already in use" in status["relay_error"]
+
+
+
+def test_set_frame_image_bulk_copy_preserves_visible_alpha_and_clears_transparent_rgb() -> None:
+    project = AsepriteProject(2, 1)
+    image = Image.new("RGBA", (2, 1))
+    image.putpixel((0, 0), (240, 10, 20, 0))
+    image.putpixel((1, 0), (20, 40, 60, 128))
+    layer = project.sprite.layers[0]
+    project.set_frame_image(0, layer.name, image)
+
+    cel = project.sprite.frames[0].cel(layer)
+    assert cel is not None and cel.pixels is not None
+    assert bytes(cel.pixels.data[:4]) == b"\x00\x00\x00\x00"
+    assert tuple(cel.pixels[1, 0]) == (20, 40, 60, 128)
