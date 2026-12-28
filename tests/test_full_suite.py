@@ -355,3 +355,21 @@ def test_set_frame_image_bulk_copy_preserves_visible_alpha_and_clears_transparen
     assert cel is not None and cel.pixels is not None
     assert bytes(cel.pixels.data[:4]) == b"\x00\x00\x00\x00"
     assert tuple(cel.pixels[1, 0]) == (20, 40, 60, 128)
+
+
+
+def test_relay_restarts_when_persisted_token_is_rotated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    token_dir = tmp_path / "scripts"
+    token_dir.mkdir()
+    monkeypatch.setattr(config_module, "get_libresprite_scripts_dir", lambda: token_dir)
+    monkeypatch.setattr(relay_module, "global_relay", RelayServer(port=0))
+    relay_module.ensure_relay_running(port=0)
+    first_relay = relay_module.global_relay
+    first_token = first_relay.token
+    try:
+        (token_dir / ".libresprite-game-mcp-token").unlink()
+        relay_module.ensure_relay_running(port=0)
+        assert relay_module.global_relay is not first_relay
+        assert relay_module.global_relay.token != first_token
+    finally:
+        relay_module.global_relay.stop()
