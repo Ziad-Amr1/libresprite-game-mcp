@@ -158,7 +158,7 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         if origin == "null" and self._has_valid_token():
             self.send_header("Access-Control-Allow-Origin", "null")
             self.send_header("Vary", "Origin")
-        elif origin and self._is_allowed_origin(origin):
+        elif origin and origin != "null" and self._is_allowed_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.end_headers()
