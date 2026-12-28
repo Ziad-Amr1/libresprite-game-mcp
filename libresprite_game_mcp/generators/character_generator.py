@@ -166,6 +166,7 @@ def build_animated_character_project(
     height: int = 16,
     style: Optional[CharacterStyle] = None,
     palette_name: Optional[str] = None,
+    direction: str = "down",
 ) -> AsepriteProject:
     """
     Build Idle, Walk, Attack and Hurt sequences with layer separation and tags.
@@ -177,6 +178,8 @@ def build_animated_character_project(
         raise ValueError("Character width and height must be between 16 and 256 pixels.")
     if width % 16 != 0 or height % 16 != 0:
         raise ValueError("Character width and height must be multiples of 16.")
+    if direction not in {"down", "up", "left", "right"}:
+        raise ValueError("direction must be down, up, left or right.")
     palette = GamePalette.from_name(palette_name) if palette_name else None
 
     project = AsepriteProject(width, height)
@@ -193,7 +196,7 @@ def build_animated_character_project(
         tag_start = frame_cursor
         for frame_index in range(frame_count):
             layers = generate_character_frame(
-                width, height, style, action, frame_index, direction="down"
+                width, height, style, action, frame_index, direction=direction
             )
             if palette:
                 for layer_name, image in layers.items():
