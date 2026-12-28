@@ -72,7 +72,11 @@ def test_native_sheet_and_godot_resource_have_matching_atlas_regions(tmp_path: P
     assert '[sub_resource type="AtlasTexture" id="AtlasTexture_0"]' in resource
     assert 'region = Rect2(1, 1, 16, 16)' in resource
     assert 'SubResource("AtlasTexture_10")' in resource
-    assert '"duration": 3.000000' in resource
+    assert '"duration": 3.000000' in resource  # 300 ms idle frame at 10 fps
+    assert '"duration": 1.200000' in resource  # 120 ms walk frame
+    assert '"duration": 1.000000' in resource  # 100 ms attack frame
+    assert '"duration": 1.500000' in resource  # 150 ms hurt frame
+    assert 'load_steps=13' in resource
     assert resource.count('[sub_resource type="AtlasTexture"') == 11
 
 
