@@ -133,6 +133,7 @@ class LibreSpriteCLI:
 
         return {
             "status": "success",
+            "mode": "libresprite_cli",
             "sheet_path": str(sheet_path),
             "data_path": str(data_path) if data_path else "",
             "returncode": process.returncode,
