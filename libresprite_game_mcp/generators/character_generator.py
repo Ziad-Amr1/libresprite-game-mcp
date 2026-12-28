@@ -102,7 +102,6 @@ def generate_character_frame(
     torso_y = head_y + 4 * scale
     torso_h = 4 * scale
     legs_y = torso_y + torso_h
-    legs_h = 3 * scale
 
     canvas_clothes.draw_rect(
         mid_x - 3 * scale, legs_y, 2 * scale, max(scale, (3 + leg_l_offset) * scale),
