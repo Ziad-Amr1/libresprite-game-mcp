@@ -29,5 +29,52 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
+      - name: Run Ruff
+        run: python -m ruff check .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test LibreSprite bridge polling compatibility
+        run: node --test tests/bridge_polling.test.js
+
       - name: Run regression tests
         run: python -m pytest -q
+
+  libresprite-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Download and verify LibreSprite v1.3 AppImage
+        run: |
+          mkdir -p "$RUNNER_TEMP"
+          curl --fail --location --retry 3 \
+            https://github.com/LibreSprite/LibreSprite/releases/download/v1.3/libresprite-v1.3-linux-x86_64.AppImage \
+            --output "$RUNNER_TEMP/libresprite.AppImage"
+          echo "fd90bddda8135fe00f4a9a9c8c9ebd48f9b07e8782ab269be5c9efb1a851af30  $RUNNER_TEMP/libresprite.AppImage" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/libresprite.AppImage"
+          cat > "$RUNNER_TEMP/libresprite" <<'EOF'
+          #!/usr/bin/env bash
+          exec "$RUNNER_TEMP/libresprite.AppImage" --appimage-extract-and-run "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/libresprite"
+
+      - name: Run real LibreSprite CLI export integration test
+        env:
+          LIBRESPRITE_EXE: ${{ runner.temp }}/libresprite
+        run: python -m pytest -q tests/test_libresprite_cli_integration.py
