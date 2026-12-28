@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import logging
 import re
-import shutil
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -17,6 +16,7 @@ from libresprite_game_mcp.config import (
     find_libresprite_executable,
     get_libresprite_scripts_dir,
     get_default_assets_dir,
+    get_relay_token,
 )
 from libresprite_game_mcp.core.palettes import list_builtin_palettes
 from libresprite_game_mcp.core.aseprite_file import AsepriteProject
@@ -37,7 +37,7 @@ from libresprite_game_mcp.exporters.game_export import (
     export_godot_spriteframes,
     export_animated_gif,
 )
-from libresprite_game_mcp.bridge.http_relay import state, ensure_relay_running, global_relay
+from libresprite_game_mcp.bridge.http_relay import state, ensure_relay_running
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +108,7 @@ def install_bridge_script() -> str:
     if not source.is_file():
         raise FileNotFoundError(f"Bridge script not found: {source}")
     bridge_source = source.read_text(encoding="utf-8")
-    token = global_relay.token
+    token = get_relay_token()
     if not token:
         raise RuntimeError("Relay token is unavailable; the local relay did not initialize.")
     bridge_source = bridge_source.replace("__MCP_RELAY_TOKEN__", token)
@@ -347,14 +347,20 @@ def export_asset_sprite_sheet(
         )
 
     project = AsepriteProject.load(inp)
-    if trim or scale != 1 or sheet_type not in {"horizontal", "packed"}:
+    if (
+        trim
+        or scale != 1
+        or sheet_type != "horizontal"
+        or border_padding != shape_padding
+    ):
         raise RuntimeError(
-            "The Python fallback supports untrimmed, 1x horizontal/grid exports only. "
-            "Install LibreSprite CLI for the requested packing options."
+            "The Python fallback supports only untrimmed horizontal 1x exports "
+            "with equal border and shape padding. Install LibreSprite CLI for "
+            "packed/vertical/rows layouts, scaling, trimming or separate padding."
         )
     result = export_sprite_sheet_native(
-        project, out_png, out_json, padding=max(border_padding, shape_padding),
-        layout="horizontal" if sheet_type == "horizontal" else "grid",
+        project, out_png, out_json, padding=border_padding,
+        layout="horizontal",
     )
     result["mode"] = "python_native_fallback"
     return result
