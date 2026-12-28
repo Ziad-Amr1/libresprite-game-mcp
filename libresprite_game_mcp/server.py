@@ -112,6 +112,11 @@ def install_bridge_script() -> str:
         raise RuntimeError("Relay token is unavailable; the local relay did not initialize.")
     bridge_source = bridge_source.replace("__MCP_RELAY_TOKEN__", token)
     destination.write_text(bridge_source, encoding="utf-8")
+    try:
+        destination.chmod(0o600)
+    except OSError:
+        # Windows user-profile ACLs govern access when POSIX mode bits are unavailable.
+        pass
     return (
         f"Authenticated bridge installed at {destination}. Restart the bridge script in LibreSprite "
         "using File > Scripts > libresprite_mcp_bridge.js."
