@@ -20,6 +20,6 @@ env/
 .DS_Store
 Thumbs.db
 
-# Temporary test outputs (keep examples in assets/ or test_output committed if desired)
+# Generated local asset output and test artifacts
 game_assets/
 test_output/
