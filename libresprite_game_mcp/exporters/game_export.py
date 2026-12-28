@@ -4,6 +4,7 @@ Game-engine exporters for sprite sheets, Godot 4 SpriteFrames and GIF previews.
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Union
 from PIL import Image
@@ -98,6 +99,13 @@ def export_sprite_sheet_native(
     }
 
 
+@dataclass(frozen=True)
+class _DefaultAnimationTag:
+    name: str
+    from_frame: int
+    to_frame: int
+
+
 def export_godot_spriteframes(
     project: AsepriteProject,
     sheet_texture_res_path: str,
@@ -149,7 +157,7 @@ def export_godot_spriteframes(
 
     tags = list(project.sprite.tags)
     if not tags:
-        tags = [type("DefaultTag", (), {"name": "default", "from_frame": 0, "to_frame": len(frames) - 1})()]
+        tags = [_DefaultAnimationTag("default", 0, len(frames) - 1)]
 
     animations = []
     for tag in tags:

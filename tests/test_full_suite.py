@@ -503,3 +503,13 @@ def test_loaded_project_appends_instead_of_reusing_frame_zero(tmp_path: Path) ->
     loaded = AsepriteProject.load(project.save(tmp_path / "loaded.aseprite"))
     loaded.add_animation_frame(layer_images={"Body": image})
     assert len(loaded.sprite.frames) == 2
+
+
+def test_godot_exporter_uses_typed_default_tag_when_project_has_no_tags(tmp_path: Path) -> None:
+    project = AsepriteProject(16, 16)
+    project.add_animation_frame(layer_images={"Body": Image.new("RGBA", (16, 16), (10, 20, 30, 255))})
+    resource_path = tmp_path / "untagged_spriteframes.tres"
+    export_godot_spriteframes(project, "res://untagged_sheet.png", resource_path, fps=10, padding=1)
+    resource = resource_path.read_text(encoding="utf-8")
+    assert '"name": &"default"' in resource
+    assert 'SubResource("AtlasTexture_0")' in resource
