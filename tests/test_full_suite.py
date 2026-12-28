@@ -111,18 +111,30 @@ def test_sword_generation_scales_as_complete_pixels_without_gaps() -> None:
         assert image.getbbox() is not None
 
 
-def test_character_legs_are_not_double_scaled_or_clipped() -> None:
+def test_character_legs_keep_logical_pixel_scale_at_all_sizes() -> None:
     pants_rgb = (78, 74, 78)
-    for size in (16, 32, 48, 64):
-        for action, frame_step in (("idle", 0), ("walk", 0), ("walk", 2), ("attack", 1), ("hurt", 0)):
-            layers = generate_character_frame(size, size, action=action, frame_step=frame_step)
-            pixels = layers["Clothes"].load()
-            pant_rows = [
-                y for y in range(size) for x in range(size)
-                if pixels[x, y][3] and pixels[x, y][:3] == pants_rgb
-            ]
-            assert pant_rows, f"No pants pixels for {size}px {action}/{frame_step}"
-            assert max(pant_rows) < size - 1, f"Pants clipped at {size}px {action}/{frame_step}"
+
+    def pants_bounds(size: int, action: str, frame_step: int):
+        clothes = generate_character_frame(size, size, action=action, frame_step=frame_step)["Clothes"]
+        source = clothes.load()
+        mask = Image.new("L", (size, size), 0)
+        target = mask.load()
+        for y in range(size):
+            for x in range(size):
+                pixel = source[x, y]
+                if pixel[3] and pixel[:3] == pants_rgb:
+                    target[x, y] = 255
+        return mask.getbbox()
+
+    for action, frame_step in (("idle", 0), ("walk", 0), ("walk", 2), ("attack", 1), ("hurt", 0)):
+        base_bounds = pants_bounds(16, action, frame_step)
+        assert base_bounds is not None
+        x0, y0, x1, y1 = base_bounds
+        for size in (32, 48, 64):
+            scale = size // 16
+            assert pants_bounds(size, action, frame_step) == (
+                x0 * scale, y0 * scale, x1 * scale, y1 * scale
+            ), f"Leg geometry drifted at {size}px for {action}/{frame_step}"
 
 
 def test_canonical_tileset_name_and_metadata_match_the_4x3_layout() -> None:
