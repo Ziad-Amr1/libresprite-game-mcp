@@ -95,16 +95,16 @@ class AsepriteProject:
             rgba_img = rgba_img.resize((self.width, self.height), Image.Resampling.NEAREST)
 
         pixels = self.sprite.blank_pixels()
-        width, height = self.width, self.height
-
-        # Load pixels into aseprite buffer
-        img_data = rgba_img.load()
-        for y in range(height):
-            for x in range(width):
-                r, g, b, a = img_data[x, y]
-                if a > 0:
-                    pixels[x, y] = (r, g, b, a)
-
+        # The aseprite-py RGBA Pixels buffer is contiguous row-major bytes.
+        # Pillow performs the normalization in native code, avoiding one
+        # Python-level assignment per pixel on every frame and layer.
+        opaque_mask = rgba_img.getchannel("A").point(lambda alpha: 255 if alpha else 0)
+        normalized = Image.composite(
+            rgba_img,
+            Image.new("RGBA", rgba_img.size, (0, 0, 0, 0)),
+            opaque_mask,
+        )
+        pixels.data = bytearray(normalized.tobytes())
         frame[layer] = pixels
 
     def add_tag(self, name: str, from_frame: int, to_frame: int) -> None:
