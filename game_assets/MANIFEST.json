@@ -244,16 +244,14 @@
       "passed": true,
       "critical_errors": [],
       "warnings": [
-        "Project contains untouched default 'Layer 1'."
+        "Cluster noise detected: found 3 isolated orphan pixels with 0 neighbors (samples: [(3, 5), (12, 5), (12, 7)])."
       ],
       "ready_for_export": true
     },
     "arcane_mage": {
       "passed": true,
       "critical_errors": [],
-      "warnings": [
-        "Project contains untouched default 'Layer 1'."
-      ],
+      "warnings": [],
       "ready_for_export": true
     },
     "sword_greatsword": {

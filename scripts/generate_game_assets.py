@@ -141,6 +141,8 @@ def generate_all_assets():
         name="Goblin Rogue",
         size=(16, 16),
         proportion="chibi_1_2",
+        archetype="goblin",
+        outline_mode="colored",
         colors={
             "skin": "#6daa2c",
             "skin_shadow": "#346524",
@@ -162,14 +164,6 @@ def generate_all_assets():
     )
     goblin_proj = build_animated_character_project(blueprint=goblin_bp)
     goblin_ase = char_dir / "goblin_rogue.aseprite"
-    goblin_proj.save(goblin_ase)
-    
-    # Apply outline
-    for i in range(len(goblin_proj.sprite.frames)):
-        img = goblin_proj.get_frame_image(i)
-        c = PixelCanvas.from_image(img)
-        c.add_outline(hex_to_rgba("#140c1c"))
-        goblin_proj.set_frame_image(i, "Layer 1", c.image)
     goblin_proj.save(goblin_ase)
 
     goblin_preview = char_dir / "goblin_rogue_preview.png"
@@ -204,6 +198,8 @@ def generate_all_assets():
         name="Arcane Mage",
         size=(16, 16),
         proportion="chibi_1_2",
+        archetype="mage",
+        outline_mode="colored",
         colors={
             "skin": "#d2aa99",
             "skin_shadow": "#854c30",
@@ -225,13 +221,6 @@ def generate_all_assets():
     )
     mage_proj = build_animated_character_project(blueprint=mage_bp)
     mage_ase = char_dir / "arcane_mage.aseprite"
-    mage_proj.save(mage_ase)
-
-    for i in range(len(mage_proj.sprite.frames)):
-        img = mage_proj.get_frame_image(i)
-        c = PixelCanvas.from_image(img)
-        c.add_outline(hex_to_rgba("#140c1c"))
-        mage_proj.set_frame_image(i, "Layer 1", c.image)
     mage_proj.save(mage_ase)
 
     mage_preview = char_dir / "arcane_mage_preview.png"

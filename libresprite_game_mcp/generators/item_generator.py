@@ -676,8 +676,8 @@ def build_animated_coin_project(size: int = 16, variant: str = "gold") -> Asepri
         rx_scaled = rx * scale
         ry_scaled = 4 * scale
 
-        # Ground shadow
-        canvas.draw.ellipse([mid_x - 3 * scale, 14 * scale, mid_x + 3 * scale, 15 * scale], fill=(10, 10, 15, 60))
+        # Ground shadow (binary alpha hygiene)
+        canvas.draw.ellipse([mid_x - 3 * scale, 14 * scale, mid_x + 3 * scale, 15 * scale], fill=(20, 12, 28, 255))
 
         # Coin rim
         canvas.draw.ellipse(
