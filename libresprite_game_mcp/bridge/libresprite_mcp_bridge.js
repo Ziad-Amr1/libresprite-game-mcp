@@ -37,7 +37,8 @@ var mcpBridge = {
 
     stop: function() {
         this.connected = false;
-        this.pollInFlight = false;
+        // Keep an outstanding fetch marked until its completion event arrives,
+        // preventing a rapid reconnect from creating overlapping polls.
         if (this.pollTimer !== null) {
             clearTimeout(this.pollTimer);
             this.pollTimer = null;
