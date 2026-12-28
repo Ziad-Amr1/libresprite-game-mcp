@@ -5,10 +5,10 @@ Pixel art drawing primitives, symmetry, dithering, outlines, and color transform
 from __future__ import annotations
 
 from collections import deque
-from typing import List, Tuple, Optional, Union
+from typing import Tuple, Optional
 from PIL import Image, ImageDraw
 
-from libresprite_game_mcp.core.palettes import RGBA, GamePalette, hex_to_rgba
+from libresprite_game_mcp.core.palettes import RGBA, GamePalette
 
 # 2x2 Bayer Dither Matrix
 BAYER_2X2 = [
