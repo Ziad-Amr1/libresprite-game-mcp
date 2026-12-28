@@ -37,6 +37,7 @@ class AsepriteProject:
         proj = cls(sprite.size[0], sprite.size[1])
         proj.sprite = sprite
         proj.layers = {layer.name: layer for layer in sprite.layers}
+        proj.tags = {tag.name: (tag.from_frame, tag.to_frame) for tag in sprite.tags}
         return proj
 
     def set_layer_name(self, old_name: str, new_name: str) -> None:
@@ -82,8 +83,8 @@ class AsepriteProject:
 
     def set_frame_image(self, frame_idx: int, layer_name: str, img: Image.Image) -> None:
         """Sets the pixel content of a specific frame and layer from a Pillow Image."""
-        if frame_idx >= len(self.sprite.frames):
-            raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)})")
+        if isinstance(frame_idx, bool) or not isinstance(frame_idx, int) or not 0 <= frame_idx < len(self.sprite.frames):
+            raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)}).")
 
         layer = self.add_layer(layer_name)
         frame = self.sprite.frames[frame_idx]
@@ -108,11 +109,24 @@ class AsepriteProject:
 
     def add_tag(self, name: str, from_frame: int, to_frame: int) -> None:
         """Adds an animation tag (e.g. 'idle', 'walk', 'attack')."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Animation tag name must be a non-empty string.")
+        if name in self.tags:
+            raise ValueError(f"Animation tag '{name}' already exists.")
+        frame_count = len(self.sprite.frames)
+        if (
+            isinstance(from_frame, bool) or not isinstance(from_frame, int)
+            or isinstance(to_frame, bool) or not isinstance(to_frame, int)
+            or from_frame < 0 or to_frame < from_frame or to_frame >= frame_count
+        ):
+            raise ValueError(f"Tag frame range must be within 0..{frame_count - 1} and start <= end.")
         self.sprite.add_tag(name, from_frame, to_frame)
         self.tags[name] = (from_frame, to_frame)
 
     def get_frame_image(self, frame_idx: int = 0) -> Image.Image:
         """Renders and returns a composited Pillow Image for the given frame."""
+        if isinstance(frame_idx, bool) or not isinstance(frame_idx, int) or not 0 <= frame_idx < len(self.sprite.frames):
+            raise IndexError(f"Frame index {frame_idx} out of range (total {len(self.sprite.frames)}).")
         return self.sprite.image(frame_idx)
 
     def get_all_frame_images(self) -> List[Image.Image]:
